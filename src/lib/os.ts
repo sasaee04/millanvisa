@@ -37,6 +37,58 @@ function matchesOwner(staff: StaffRef, owner: { owner_sub: string | null; owner_
   return false;
 }
 
+function ownerKnown(owner: { owner_sub: string | null; owner_email: string | null; owner_user_id: number | null } | null) {
+  return Boolean(owner?.owner_sub || owner?.owner_email || owner?.owner_user_id);
+}
+
+function identityUserId(staff: StaffRef) {
+  if (staff.userId && staff.userId > 0) return staff.userId;
+  if (staff.ownerUserId && staff.ownerUserId > 0) return staff.ownerUserId;
+  return null;
+}
+
+function staffMatchesIdentity(
+  staff: StaffRef,
+  person: { id: string; email: string | null; identity_sub: string | null; identity_user_id: number | null },
+  rowId?: string | null,
+) {
+  const email = staff.email.trim().toLowerCase();
+  const userId = identityUserId(staff);
+  return Boolean(
+    (staff.sub && person.identity_sub === staff.sub) ||
+      (userId && person.identity_user_id === userId) ||
+      (email && person.email?.toLowerCase() === email) ||
+      (rowId && person.id === rowId),
+  );
+}
+
+async function claimOwnerIfEligible(staff: StaffRef, rowId?: string | null) {
+  const real = await sql<{ id: string; email: string | null; identity_sub: string | null; identity_user_id: number | null; role: string }>(
+    `select id, email, identity_sub, identity_user_id, role
+     from staff_members
+     where is_sample = false and active = true`,
+  );
+  const admins = real.filter((person) => person.role === "admin");
+  const eligible =
+    real.length === 0 ||
+    (real.length === 1 && staffMatchesIdentity(staff, real[0], rowId)) ||
+    (admins.length === 1 && staffMatchesIdentity(staff, admins[0], rowId));
+  if (!eligible) return false;
+  const claimed = await sqlOne<{ id: number }>(
+    `update app_settings
+     set owner_sub = $1,
+         owner_email = $2,
+         owner_user_id = $3
+     where id = 1
+       and owner_sub is null
+       and owner_email is null
+       and owner_user_id is null
+     returning id`,
+    [staff.sub ?? null, staff.email.trim().toLowerCase() || null, identityUserId(staff)],
+  );
+  return Boolean(claimed);
+}
+
 async function rememberOwner(staff: StaffRef) {
   const email = staff.email.trim().toLowerCase() || null;
   await sql(
@@ -117,30 +169,13 @@ export async function staffAccess(staff: StaffRef): Promise<StaffAccess> {
   const { ensureAdminSeed } = await import("./access");
   await ensureAdminSeed().catch(() => undefined);
 
-  const owner = await ownerRecord();
+  let owner = await ownerRecord();
   let row = await findStaff(staff);
-
-  const firstReal = await sqlOne<{ id: string; email: string | null; identity_sub: string | null }>(
-    "select id, email, identity_sub from staff_members where is_sample = false order by created_at asc limit 1",
-  );
-  const realAdmin = await sqlOne<{ id: string }>(
-    "select id from staff_members where is_sample = false and active = true and role = 'admin' limit 1",
-  );
-  const realCount = await sqlOne<{ n: number }>(
-    "select count(*)::int as n from staff_members where is_sample = false and active = true",
-  );
-  const ownerKnown = Boolean(owner?.owner_sub || owner?.owner_email || owner?.owner_user_id);
-  const firstMatches =
-    Boolean(firstReal) &&
-    ((staff.sub && firstReal?.identity_sub === staff.sub) ||
-      (email && firstReal?.email?.toLowerCase() === email) ||
-      (!firstReal?.identity_sub && email && firstReal?.email?.toLowerCase() === email));
-  const isOwner =
-    matchesOwner(staff, owner) ||
-    (!owner?.owner_sub && Boolean(owner?.owner_email) && email === owner?.owner_email) ||
-    (!ownerKnown && firstMatches) ||
-    (!ownerKnown && !realAdmin) ||
-    (Boolean(owner?.owner_email) && !owner?.owner_sub && (realCount?.n ?? 0) <= 1 && Boolean(row) && row?.email?.toLowerCase() === email);
+  let isOwner = matchesOwner(staff, owner);
+  if (!isOwner && !ownerKnown(owner) && (await claimOwnerIfEligible(staff, row?.id))) {
+    owner = await ownerRecord();
+    isOwner = matchesOwner(staff, owner);
+  }
 
   if (!row && (email || staff.sub)) {
     await sql(
@@ -216,10 +251,25 @@ export async function listStaff() {
 }
 
 export async function listContacts() {
+  const { leadScopeClause } = await import("./access");
+  const scope = leadScopeClause("l", 1);
+  if (!scope.clause) {
+    return sql(
+      `select c.*, co.name as company_name
+       from contacts c left join companies co on co.id = c.company_id
+       order by c.created_at desc`,
+    );
+  }
   return sql(
     `select c.*, co.name as company_name
      from contacts c left join companies co on co.id = c.company_id
+     where exists (
+       select 1 from leads l
+       where (l.contact_id = c.id or (c.phone is not null and l.phone = c.phone))
+       ${scope.clause}
+     )
      order by c.created_at desc`,
+    scope.params,
   );
 }
 
@@ -228,22 +278,35 @@ export async function listCompanies() {
 }
 
 export async function listTasks(filter?: { today?: boolean; open?: boolean }) {
-  if (filter?.today) {
-    return sql(
-      `select t.*, l.full_name as lead_name, s.full_name as assignee_name
-       from tasks t
-       left join leads l on l.id = t.lead_id
-       left join staff_members s on s.id = t.assignee_id
-       where t.status = 'open' and (t.due_at is null or t.due_at::date <= current_date)
-       order by t.due_at nulls last`,
-    );
+  const { currentAccess } = await import("./access_context");
+  const { leadScopeClause } = await import("./access");
+  const access = currentAccess();
+  const scope = leadScopeClause("l", 1, access);
+  const params = [...scope.params];
+  let scopeClause = "";
+  if (scope.clause && access) {
+    if (access.dataScope === "team" && access.orgUnitId) {
+      scopeClause = ` and (
+        t.assignee_id in (select id from staff_members where org_unit_id = $1)
+        or (t.lead_id is not null and exists (select 1 from leads l where l.id = t.lead_id ${scope.clause}))
+      )`;
+    } else {
+      params.push(access.staffId);
+      scopeClause = ` and (
+        t.assignee_id = $${params.length}
+        or (t.lead_id is not null and exists (select 1 from leads l where l.id = t.lead_id ${scope.clause}))
+      )`;
+    }
   }
+  const todayClause = filter?.today ? " and t.status = 'open' and (t.due_at is null or t.due_at::date <= current_date)" : "";
   return sql(
     `select t.*, l.full_name as lead_name, s.full_name as assignee_name
      from tasks t
      left join leads l on l.id = t.lead_id
      left join staff_members s on s.id = t.assignee_id
+     where true${todayClause}${scopeClause}
      order by t.due_at nulls last`,
+    params,
   );
 }
 
@@ -268,28 +331,74 @@ export async function createTask(input: {
 
 export async function searchAll(q: string) {
   const like = `%${q}%`;
+  const { leadScopeClause } = await import("./access");
+  const leadScope = leadScopeClause("leads", 2);
+  const caseScope = leadScopeClause("l", 2);
+  const invoiceScope = leadScopeClause("l", 2);
+  const contactScope = leadScopeClause("l", 2);
   const [leads, contacts, cases, invoices] = await Promise.all([
-    sql("select id, code, full_name, phone, stage from leads where full_name ilike $1 or phone ilike $1 or code ilike $1 limit 8", [like]),
-    sql("select id, full_name, phone from contacts where full_name ilike $1 or phone ilike $1 limit 8", [like]),
-    sql("select id, code, title, stage from cases where title ilike $1 or code ilike $1 limit 8", [like]),
-    sql("select id, code, title, status from invoices where title ilike $1 or code ilike $1 limit 8", [like]),
+    sql(
+      `select id, code, full_name, phone, stage from leads
+       where (full_name ilike $1 or phone ilike $1 or code ilike $1)${leadScope.clause}
+       limit 8`,
+      [like, ...leadScope.params],
+    ),
+    contactScope.clause
+      ? sql(
+          `select c.id, c.full_name, c.phone from contacts c
+           where (c.full_name ilike $1 or c.phone ilike $1)
+             and exists (
+               select 1 from leads l
+               where (l.contact_id = c.id or (c.phone is not null and l.phone = c.phone))
+               ${contactScope.clause}
+             )
+           limit 8`,
+          [like, ...contactScope.params],
+        )
+      : sql("select id, full_name, phone from contacts where full_name ilike $1 or phone ilike $1 limit 8", [like]),
+    sql(
+      `select c.id, c.code, c.title, c.stage from cases c
+       left join leads l on l.id = c.lead_id
+       where (c.title ilike $1 or c.code ilike $1)${caseScope.clause}
+       limit 8`,
+      [like, ...caseScope.params],
+    ),
+    sql(
+      `select i.id, i.code, i.title, i.status from invoices i
+       left join leads l on l.id = i.lead_id
+       where (i.title ilike $1 or i.code ilike $1)${invoiceScope.clause}
+       limit 8`,
+      [like, ...invoiceScope.params],
+    ),
   ]);
   return { leads, contacts, cases, invoices };
 }
 
 export async function staleLeads(days = 5) {
+  const { leadScopeClause } = await import("./access");
+  const scope = leadScopeClause("leads", 2);
   return sql(
     `select id, code, full_name, phone, stage, country, service, last_touch_at, updated_at
      from leads
      where stage not in ('approved','lost')
        and coalesce(last_touch_at, updated_at) < now() - ($1 || ' days')::interval
+       ${scope.clause}
      order by coalesce(last_touch_at, updated_at)`,
-    [String(days)],
+    [String(days), ...scope.params],
   );
 }
 
+async function scopedLeadIdSet() {
+  const { currentAccess } = await import("./access_context");
+  const access = currentAccess();
+  if (!access || access.owner || access.adminPanel || access.dataScope === "all") return null;
+  const { listLeads } = await import("./queries");
+  return new Set((await listLeads()).map((lead) => lead.id));
+}
+
 export async function financeSummary() {
-  const invoices = await sql<{
+  const allowedLeads = await scopedLeadIdSet();
+  const invoices = (await sql<{
     id: string;
     code: string;
     title: string;
@@ -298,16 +407,33 @@ export async function financeSummary() {
     paid_eur: number;
     due_at: string | null;
     lead_id: string | null;
-  }>("select * from invoices order by created_at desc");
-  const payments = await sql("select * from payments order by paid_at desc");
-  const quotes = await sql("select * from quotes order by created_at desc");
-  const contracts = await sql(
+  }>("select * from invoices order by created_at desc")).filter((row) => !allowedLeads || (row.lead_id != null && allowedLeads.has(row.lead_id)));
+  const invoiceIds = new Set(invoices.map((row) => row.id));
+  const payments = (await sql<{ invoice_id: string | null }>("select * from payments order by paid_at desc")).filter(
+    (row) => !allowedLeads || (row.invoice_id != null && invoiceIds.has(row.invoice_id)),
+  );
+  const quotes = (await sql<{ lead_id: string | null }>("select * from quotes order by created_at desc")).filter(
+    (row) => !allowedLeads || (row.lead_id != null && allowedLeads.has(row.lead_id)),
+  );
+  const contracts = (await sql<{
+    id: string;
+    code: string;
+    title: string;
+    status: string;
+    accept_token: string;
+    lead_id: string | null;
+    signer_name: string | null;
+    accepted_at: string | null;
+    portal_token: string | null;
+  }>(
     `select c.id, c.code, c.title, c.status, c.accept_token, c.lead_id, c.signer_name, c.accepted_at, p.token as portal_token
      from contracts c
      left join portal_links p on p.contract_id = c.id
      order by c.created_at desc`,
+  )).filter((row) => !allowedLeads || (row.lead_id != null && allowedLeads.has(row.lead_id)));
+  const installments = (await sql<{ invoice_id: string | null }>("select * from installments order by due_at")).filter(
+    (row) => !allowedLeads || (row.invoice_id != null && invoiceIds.has(row.invoice_id)),
   );
-  const installments = await sql("select * from installments order by due_at");
   const prices = await sql("select * from price_items order by service, country");
   const staff = await sql<{ id: string; full_name: string; commission_rate: string }>("select id, full_name, commission_rate from staff_members");
   const revenue = invoices.reduce((sum, row) => sum + Number(row.paid_eur), 0);
@@ -388,6 +514,8 @@ export async function draftOutbox(input: { channel: string; recipient?: string |
 }
 
 export async function campaignRoi() {
+  const { leadScopeClause } = await import("./access");
+  const scope = leadScopeClause("l", 1);
   return sql(
     `select
        coalesce(l.utm_campaign, l.source, 'نامشخص') as campaign,
@@ -396,8 +524,10 @@ export async function campaignRoi() {
        coalesce(sum(i.paid_eur),0)::int as revenue
      from leads l
      left join invoices i on i.lead_id = l.id
+     where true${scope.clause}
      group by 1, 2
      order by revenue desc, leads desc`,
+    scope.params,
   );
 }
 

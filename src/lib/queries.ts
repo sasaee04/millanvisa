@@ -68,14 +68,27 @@ export async function listDocuments(caseId?: string) {
       [caseId],
     );
   }
+  const { leadScopeClause } = await import("./access");
+  const scope = leadScopeClause("l", 1);
+  if (!scope.clause) {
+    return sql<DocumentRow>(
+      "select id, case_id, lead_id, kind, filename, mime, size_bytes, review_status, review_text, is_sample, created_at from documents order by created_at desc",
+    );
+  }
   return sql<DocumentRow>(
-    "select id, case_id, lead_id, kind, filename, mime, size_bytes, review_status, review_text, is_sample, created_at from documents order by created_at desc",
+    `select d.id, d.case_id, d.lead_id, d.kind, d.filename, d.mime, d.size_bytes, d.review_status, d.review_text, d.is_sample, d.created_at
+     from documents d
+     left join cases c on c.id = d.case_id
+     left join leads l on l.id = coalesce(d.lead_id, c.lead_id)
+     where l.id is not null${scope.clause}
+     order by d.created_at desc`,
+    scope.params,
   );
 }
 
 export async function getDocumentBytes(id: string) {
-  return sqlOne<{ mime: string; filename: string; bytes: Buffer }>(
-    "select mime, filename, bytes from documents where id = $1",
+  return sqlOne<{ mime: string; filename: string; bytes: Buffer; case_id: string | null; lead_id: string | null }>(
+    "select mime, filename, bytes, case_id, lead_id from documents where id = $1",
     [id],
   );
 }

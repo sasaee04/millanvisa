@@ -278,6 +278,22 @@ export async function recordInScope(input: { assigneeId?: string | null; ownerNa
   return input.assigneeId === access.staffId || input.ownerName === access.staffName;
 }
 
+export function leadScopeClause(alias: string, startIndex: number, access: EffectiveAccess | null = currentAccess()) {
+  if (!access || access.owner || access.adminPanel || access.dataScope === "all") {
+    return { clause: "", params: [] as unknown[] };
+  }
+  if (access.dataScope === "team" && access.orgUnitId) {
+    return {
+      clause: ` and (${alias}.assignee_id in (select id from staff_members where org_unit_id = $${startIndex}) or ${alias}.assignee_id is null)`,
+      params: [access.orgUnitId] as unknown[],
+    };
+  }
+  return {
+    clause: ` and (${alias}.assignee_id = $${startIndex} or ${alias}.owner_name = $${startIndex + 1})`,
+    params: [access.staffId, access.staffName] as unknown[],
+  };
+}
+
 async function writeDefaultGrants(roleId: string) {
   const grants = DEFAULT_GRANTS[roleId] ?? DEFAULT_GRANTS.viewer;
   for (const module of MODULES) {

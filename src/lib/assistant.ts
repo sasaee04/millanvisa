@@ -4,6 +4,7 @@ import { financeSummary, searchAll, staleLeads, campaignRoi } from "./os";
 import { getCase, getLead, listActivities, listLeads } from "./queries";
 import { STAGES, labelOf } from "./catalog";
 import { can, canAny } from "./access_check";
+import { recordInScope } from "./access";
 import { maskSensitive, maskValue } from "./mask";
 import { enqueueAgentAction, pendingAgentCount } from "./agent_queue";
 import { buildMilanOverview } from "./crm_adapt";
@@ -73,11 +74,26 @@ function denied() {
   return { note: "این نقش به این اقدام دسترسی ندارد", data: { error: "forbidden" } };
 }
 
+async function scopedLead(id: string) {
+  const lead = await getLead(id);
+  if (!lead) return null;
+  if (!(await recordInScope({ assigneeId: lead.assignee_id, ownerName: lead.owner_name }))) return null;
+  return lead;
+}
+
+async function scopedActivities() {
+  const leads = await listLeads();
+  const allowed = new Set(leads.map((lead) => lead.id));
+  const activities = await listActivities();
+  return activities.filter((item) => !item.lead_id || allowed.has(item.lead_id));
+}
+
 async function executeTool(name: string, args: Record<string, unknown>, staffRole: string) {
   if (name === "who_to_call_today") {
     if (!canAny(staffRole, ["crm", "tasks"])) return denied();
-    const tasks = await sql("select title, due_at, lead_id from tasks where status = 'open' and (due_at is null or due_at::date <= current_date) order by due_at limit 12");
-    return { note: "کارهای امروز خوانده شد", data: { tasks } };
+    const { listTasks } = await import("./os");
+    const tasks = ((await listTasks({ today: true })) as { title: string; due_at: string | null; lead_id: string | null }[]).slice(0, 12);
+    return { note: "کارهای امروز خوانده شد", data: { tasks: tasks.map((task) => ({ title: task.title, due_at: task.due_at, lead_id: task.lead_id })) } };
   }
   if (name === "search_records") {
     if (!canAny(staffRole, ["crm", "finance", "finance_read"])) return denied();
@@ -89,8 +105,15 @@ async function executeTool(name: string, args: Record<string, unknown>, staffRol
     const found = await searchAll(q);
     const leadId = (found.leads[0] as { id?: string } | undefined)?.id;
     const caseId = (found.cases[0] as { id?: string } | undefined)?.id;
-    const lead = leadId ? await getLead(leadId) : null;
+    const lead = leadId ? await scopedLead(leadId) : null;
     const item = caseId ? await getCase(caseId) : null;
+    if (item) {
+      const related = item.lead_id ? await scopedLead(item.lead_id) : null;
+      if (!(await recordInScope({ assigneeId: related?.assignee_id, ownerName: item.owner_name ?? related?.owner_name }))) {
+        return { note: "این پرونده در دامنه دسترسی شما نیست", data: { error: "forbidden" } };
+      }
+    }
+    if (leadId && !lead) return { note: "سرنخ پیدا نشد", data: { error: "missing lead" } };
     return { note: "خلاصه پرونده آماده شد", data: { lead, case: item } };
   }
   if (name === "create_followups_for_quiet_leads") {
@@ -128,7 +151,7 @@ async function executeTool(name: string, args: Record<string, unknown>, staffRol
     if (!can(staffRole, "crm")) return denied();
     const stage = String(args.stage ?? "");
     if (!STAGES.some((s) => s.id === stage)) return { note: "مرحله نامعتبر", data: { error: "invalid stage" } };
-    const lead = await getLead(String(args.leadId));
+    const lead = await scopedLead(String(args.leadId));
     if (!lead) return { note: "سرنخ پیدا نشد", data: { error: "missing lead" } };
     await enqueueAgentAction({
       leadId: lead.id,
@@ -145,7 +168,8 @@ async function executeTool(name: string, args: Record<string, unknown>, staffRol
   }
   if (name === "draft_message") {
     if (!canAny(staffRole, ["crm", "marketing"])) return denied();
-    const lead = args.leadId ? await getLead(String(args.leadId)) : null;
+    const lead = args.leadId ? await scopedLead(String(args.leadId)) : null;
+    if (args.leadId && !lead) return { note: "سرنخ پیدا نشد", data: { error: "missing lead" } };
     const channel = String(args.channel ?? "whatsapp");
     const actionType = channel === "sms" ? "send_sms" : channel === "email" ? "send_email" : "send_whatsapp";
     const id = await enqueueAgentAction({
@@ -163,7 +187,7 @@ async function executeTool(name: string, args: Record<string, unknown>, staffRol
   if (name === "stalled_deals") {
     if (!can(staffRole, "crm")) return denied();
     const leads = await listLeads();
-    const activities = await listActivities();
+    const activities = await scopedActivities();
     const built = buildMilanOverview(leads, activities, [], await pendingAgentCount());
     return {
       note: "فرصت‌های معطل خوانده شد",
@@ -181,7 +205,7 @@ async function executeTool(name: string, args: Record<string, unknown>, staffRol
   }
   if (name === "escalate_manager") {
     if (!can(staffRole, "crm")) return denied();
-    const lead = await getLead(String(args.leadId));
+    const lead = await scopedLead(String(args.leadId));
     if (!lead) return { note: "سرنخ پیدا نشد", data: { error: "missing lead" } };
     await enqueueAgentAction({
       leadId: lead.id,
@@ -197,7 +221,7 @@ async function executeTool(name: string, args: Record<string, unknown>, staffRol
   }
   if (name === "draft_quote") {
     if (!can(staffRole, "crm")) return denied();
-    const lead = await getLead(String(args.leadId));
+    const lead = await scopedLead(String(args.leadId));
     if (!lead) return { note: "سرنخ پیدا نشد", data: { error: "missing lead" } };
     const price = await sql<{ title: string; amount_eur: number }>(
       "select title, amount_eur from price_items where service = $1 and country = $2 limit 1",
@@ -232,7 +256,7 @@ async function executeTool(name: string, args: Record<string, unknown>, staffRol
 async function crmAgentContext(staffRole: string) {
   if (!can(staffRole, "crm")) return "";
   const leads = await listLeads();
-  const activities = await listActivities();
+  const activities = await scopedActivities();
   const pending = await pendingAgentCount();
   const built = buildMilanOverview(leads, activities, [], pending);
   const customers = leads.map((lead, index) => ({

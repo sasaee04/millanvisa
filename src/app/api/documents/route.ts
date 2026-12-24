@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { isUuid, staffActor, withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { addActivity, getCase, listDocuments } from "@/lib/queries";
+import { addActivity, getCase, getLead, listDocuments } from "@/lib/queries";
+import { recordInScope } from "@/lib/access";
 import { currentRole } from "@/lib/os";
 import { can } from "@/lib/access_check";
 
@@ -29,6 +30,10 @@ export async function POST(request: Request) {
     if (!isUuid(caseId)) return json({ error: "پرونده نامعتبر است" }, 400);
     const item = await getCase(caseId);
     if (!item) return json({ error: "پرونده پیدا نشد" }, 404);
+    const lead = item.lead_id ? await getLead(item.lead_id) : null;
+    if (!(await recordInScope({ assigneeId: lead?.assignee_id, ownerName: item.owner_name ?? lead?.owner_name }))) {
+      return json({ error: "این پرونده در دامنه دسترسی شما نیست" }, 403);
+    }
     if (!ALLOWED.has(file.type)) return json({ error: "فقط عکس یا PDF پذیرفته می‌شود" }, 400);
     if (file.size > MAX) return json({ error: "حجم فایل باید کمتر از ۸ مگابایت باشد" }, 400);
     const bytes = Buffer.from(await file.arrayBuffer());

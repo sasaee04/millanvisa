@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { sql, sqlOne } from "./db";
 import { nextLifecycleStage, publicTrackView } from "./crm_intelligence";
 import { normalizePhone, fromFaDigits, todayJalali } from "./format";
@@ -60,21 +60,32 @@ export async function getCatalogByKey(processKey: string) {
   return { ...row, form_schema: await applyFormSchema(row.process_key, schemaOf(row)) };
 }
 
+const TRACKING_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+function randomTrackingSuffix(length = 8) {
+  const bytes = randomBytes(length);
+  let out = "";
+  for (let i = 0; i < length; i++) out += TRACKING_ALPHABET[bytes[i]! % TRACKING_ALPHABET.length];
+  return out;
+}
+
+export function canonicalTrackingCode(code: string) {
+  const tracking = fromFaDigits(code).trim().toUpperCase();
+  return /^REQ-\d{4}-[A-Z0-9]{4,16}$/.test(tracking) ? tracking : null;
+}
+
 async function nextTrackingCode() {
   const year = todayJalali().slice(0, 4).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
   const patternRow = await sqlOne<{ numbering: { tracking?: string } | string | null }>("select numbering from app_settings where id = 1").catch(() => null);
   const numbering = typeof patternRow?.numbering === "string" ? JSON.parse(patternRow.numbering) as { tracking?: string } : patternRow?.numbering;
   const pattern = numbering?.tracking || "REQ-{year}-{n}";
   const prefix = pattern.replace("{year}", year).replace("{n}", "");
-  const row = await sqlOne<{ n: number }>("select count(*)::int as n from service_requests where tracking_code like $1", [`${prefix}%`]);
-  let n = (row?.n ?? 0) + 1;
   for (let i = 0; i < 20; i++) {
-    const code = `${prefix}${String(n).padStart(4, "0")}`;
+    const code = `${prefix}${randomTrackingSuffix()}`;
     const exists = await sqlOne<{ id: string }>("select id from service_requests where tracking_code = $1", [code]);
     if (!exists) return code;
-    n += 1;
   }
-  return `${prefix}${Date.now().toString().slice(-4)}`;
+  return `${prefix}${randomTrackingSuffix(12)}`;
 }
 
 export async function applyForService(input: {
@@ -153,8 +164,8 @@ export async function applyForService(input: {
 }
 
 export async function trackRequest(code: string) {
-  const tracking = fromFaDigits(code).trim().toUpperCase();
-  if (!/^REQ-\d{4}-\d{4}$/.test(tracking)) return null;
+  const tracking = canonicalTrackingCode(code);
+  if (!tracking) return null;
   const row = await sqlOne<{ tracking_code: string; stage_label: string; status: string; lead_id: string | null; process_name: string }>(
     "select tracking_code, stage_label, status, lead_id, process_name from service_requests where upper(tracking_code) = $1",
     [tracking],

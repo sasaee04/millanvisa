@@ -31,6 +31,16 @@ export async function POST(request: Request) {
       const item = caseId ? await getCase(caseId) : null;
       if (leadId && !lead) return json({ error: "سرنخ پیدا نشد" }, 404);
       if (caseId && !item) return json({ error: "پرونده پیدا نشد" }, 404);
+      const { recordInScope } = await import("@/lib/access");
+      if (lead && !(await recordInScope({ assigneeId: lead.assignee_id, ownerName: lead.owner_name }))) {
+        return json({ error: "این سرنخ در دامنه دسترسی شما نیست" }, 403);
+      }
+      if (item) {
+        const related = item.lead_id ? await getLead(item.lead_id) : lead;
+        if (!(await recordInScope({ assigneeId: related?.assignee_id, ownerName: item.owner_name ?? related?.owner_name }))) {
+          return json({ error: "این پرونده در دامنه دسترسی شما نیست" }, 403);
+        }
+      }
 
       if (skill === "document-review") {
         const consentLead = lead ?? (item?.lead_id ? await getLead(item.lead_id) : null);
