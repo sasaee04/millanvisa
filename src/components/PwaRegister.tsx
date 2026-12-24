@@ -12,8 +12,17 @@ function urlBase64ToUint8Array(base64: string) {
 export function PwaRegister() {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-    if (!("PushManager" in window) || Notification.permission !== "granted") return;
+    navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then((reg) => reg.update()).catch(() => undefined);
+    const reloadKey = "mv-sw-reloaded-v4";
+    const onController = () => {
+      if (sessionStorage.getItem(reloadKey) === "1") return;
+      sessionStorage.setItem(reloadKey, "1");
+      window.location.reload();
+    };
+    navigator.serviceWorker.addEventListener("controllerchange", onController);
+    if (!("PushManager" in window) || Notification.permission !== "granted") {
+      return () => navigator.serviceWorker.removeEventListener("controllerchange", onController);
+    }
     (async () => {
       try {
         const permission = Notification.permission;
@@ -26,6 +35,7 @@ export function PwaRegister() {
         /* مرورگر یا مجوز اعلان در دسترس نیست */
       }
     })();
+    return () => navigator.serviceWorker.removeEventListener("controllerchange", onController);
   }, []);
   return null;
 }

@@ -77,7 +77,7 @@ export default function SettingsPage() {
       </div> : null}
       {realRole === "admin" ? <div className="card">
         <h3>پیش‌نمایش نقش و دسترسی</h3>
-        <p className="muted">ورود همچنان با حساب Grok Bot است. این انتخاب فقط منو و دسترسی همین میز کار را برای آزمایش نقش عوض می‌کند.</p>
+        <p className="muted">ورود همچنان با حساب Grok Bot است. این انتخاب فقط منو و دسترسی همین میز کار را برای آزمایش نقش عوض می‌کند. مالک برنامه همیشه مدیر سیستم می‌ماند و پیش‌نمایش نقش او را از CRM قفل نمی‌کند.</p>
         <div className="chips">
           {ROLES.map((item) => (
             <button key={item.id} className={`chip ${role === item.id ? "on" : ""}`} onClick={async () => { await api("/api/settings/role", { method: "PATCH", body: JSON.stringify({ role: item.id }) }); setRole(item.id); window.location.reload(); }}>{item.label}</button>

@@ -22,6 +22,7 @@ import {
   BookOpen,
   BarChart3,
   ScrollText,
+  Workflow,
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { COUNTRIES, SERVICES, SOURCES, countriesForService, labelOf } from "@/lib/catalog";
@@ -55,37 +56,39 @@ function displayField(key: string, value: unknown) {
 }
 
 const NAV = [
-  { href: "/", label: "داشبورد", icon: LayoutDashboard },
-  { href: "/today", label: "کار امروز", icon: Users },
-  { href: "/pipeline", label: "قیف فروش", icon: Kanban },
-  { href: "/leads", label: "سرنخ‌ها", icon: Users },
-  { href: "/contacts", label: "مخاطبان", icon: Users },
-  { href: "/tasks", label: "وظایف", icon: FolderOpen },
-  { href: "/booking", label: "رزرو مشاوره", icon: CalendarDays },
-  { href: "/inbox", label: "صندوق پیام", icon: Inbox },
-  { href: "/cases", label: "پرونده‌ها", icon: FolderOpen },
-  { href: "/documents", label: "مدارک", icon: FileSearch },
-  { href: "/finance", label: "مالی", icon: FileSearch },
-  { href: "/kb", label: "دانش ویزا", icon: BookOpen },
-  { href: "/reports", label: "گزارش‌ها", icon: BarChart3 },
-  { href: "/audit", label: "تغییرات", icon: ScrollText },
-  { href: "/automation", label: "اتوماسیون", icon: Settings },
-  { href: "/intake", label: "جذب سرنخ", icon: ClipboardPaste },
-  { href: "/marketing", label: "بازاریابی", icon: Megaphone },
-  { href: "/seo", label: "سئو", icon: FileSearch },
-  { href: "/privacy", label: "حریم خصوصی", icon: Shield },
-  { href: "/settings", label: "تنظیمات", icon: Settings },
+  { href: "/", label: "داشبورد", icon: LayoutDashboard, group: "" },
+  { href: "/contacts", label: "مخاطبان", icon: Users, group: "CRM" },
+  { href: "/leads", label: "سرنخ‌ها", icon: Users, group: "CRM" },
+  { href: "/pipeline", label: "قیف فروش / کانبان ۱۰ مرحله‌ای", icon: Kanban, group: "CRM" },
+  { href: "/cases", label: "پرونده‌ها", icon: FolderOpen, group: "CRM" },
+  { href: "/today", label: "وظایف / کار امروز", icon: Users, group: "CRM" },
+  { href: "/tasks", label: "فهرست وظایف", icon: FolderOpen, group: "CRM" },
+  { href: "/processes", label: "فرایند سرنخ تا مشتری", icon: Workflow, group: "فرایندها" },
+  { href: "/automation", label: "اتوماسیون / قوانین", icon: Settings, group: "فرایندها" },
+  { href: "/booking", label: "رزرو مشاوره", icon: CalendarDays, group: "فرایندها" },
+  { href: "/portals", label: "پرتال", icon: BookOpen, group: "فرایندها" },
+  { href: "/inbox", label: "صندوق پیام", icon: Inbox, group: "" },
+  { href: "/documents", label: "مدارک", icon: FileSearch, group: "" },
+  { href: "/finance", label: "مالی", icon: FileSearch, group: "" },
+  { href: "/kb", label: "دانش ویزا", icon: BookOpen, group: "" },
+  { href: "/reports", label: "گزارش‌ها", icon: BarChart3, group: "" },
+  { href: "/audit", label: "تغییرات", icon: ScrollText, group: "" },
+  { href: "/intake", label: "جذب سرنخ", icon: ClipboardPaste, group: "" },
+  { href: "/marketing", label: "بازاریابی", icon: Megaphone, group: "" },
+  { href: "/seo", label: "سئو", icon: FileSearch, group: "" },
+  { href: "/privacy", label: "حریم خصوصی", icon: Shield, group: "" },
+  { href: "/settings", label: "تنظیمات", icon: Settings, group: "" },
 ];
 
 type Me = {
-  staff: { name: string; email: string; role?: string; roleLabel?: string };
+  staff: { name: string; email: string; role?: string; roleLabel?: string; owner?: boolean };
   gemini: { configured: boolean; model: string; missingMessage: string | null };
 };
 
 const ROLE_NAV: Record<string, string[]> = {
   admin: NAV.map((item) => item.href),
-  sales_manager: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/booking", "/inbox", "/cases", "/documents", "/finance", "/kb", "/reports", "/audit", "/automation", "/intake", "/privacy", "/settings"],
-  consultant: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/booking", "/inbox", "/cases", "/documents", "/kb", "/privacy"],
+  sales_manager: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/booking", "/portals", "/inbox", "/cases", "/documents", "/finance", "/kb", "/reports", "/audit", "/automation", "/intake", "/privacy", "/settings"],
+  consultant: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/booking", "/portals", "/inbox", "/cases", "/documents", "/kb", "/privacy"],
   accountant: ["/", "/today", "/finance", "/reports", "/privacy", "/settings"],
   marketing: ["/", "/today", "/inbox", "/intake", "/marketing", "/seo", "/kb", "/reports", "/privacy", "/settings"],
   viewer: ["/", "/privacy"],
@@ -98,14 +101,36 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [dark, setDark] = useState(false);
   const [quick, setQuick] = useState(false);
   const [paste, setPaste] = useState(false);
+  const [roleError, setRoleError] = useState("");
 
   useEffect(() => {
     const saved = localStorage.getItem("mv-theme");
     const preferDark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
     setDark(preferDark);
     document.documentElement.classList.toggle("dark", preferDark);
-    api<Me>("/api/me").then(setMe).catch(() => setMe(null));
+    const loadMe = () => {
+      api<Me>(`/api/me?fresh=${Date.now()}`).then((data) => {
+        setMe(data);
+        setRoleError("");
+      }).catch((err) => {
+        setMe(null);
+        setRoleError(err instanceof Error ? err.message : "نقش خوانده نشد");
+      });
+    };
+    loadMe();
+    const onShow = () => {
+      if (document.visibilityState === "hidden") return;
+      loadMe();
+    };
+    window.addEventListener("focus", onShow);
+    window.addEventListener("pageshow", onShow);
+    document.addEventListener("visibilitychange", onShow);
     api("/api/jobs", { method: "POST" }).catch(() => undefined);
+    return () => {
+      window.removeEventListener("focus", onShow);
+      window.removeEventListener("pageshow", onShow);
+      document.removeEventListener("visibilitychange", onShow);
+    };
   }, []);
 
   useEffect(() => {
@@ -122,9 +147,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const bare = pathname.startsWith("/p/") || pathname === "/book" || pathname.startsWith("/pay/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/");
   if (bare) return <>{children}</>;
 
-  const allowed = ROLE_NAV[me?.staff.role ?? "viewer"] ?? ROLE_NAV.viewer;
-  const nav = NAV.filter((item) => allowed.includes(item.href));
   const roleReady = Boolean(me?.staff.role);
+  const allowed = roleReady ? (ROLE_NAV[me?.staff.role ?? "viewer"] ?? ROLE_NAV.viewer) : [];
+  const nav = NAV.filter((item) => allowed.includes(item.href));
   const pathAllowed = !roleReady || allowed.some((href) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)));
 
   function toggleTheme() {
@@ -139,7 +164,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="mobile-nav">
         {nav.map((item) => (
           <Link key={item.href} href={item.href} className={`chip ${pathname === item.href ? "on" : ""}`}>
-            {item.label}
+            {item.group ? `${item.group} · ` : ""}{item.label}
           </Link>
         ))}
       </div>
@@ -153,14 +178,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <nav className="nav">
-            {nav.map((item) => {
+            {!roleReady ? <div className="nav-group">{roleError || "در حال خواندن نقش..."}</div> : null}
+            {nav.map((item, index) => {
               const Icon = item.icon;
-              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const showGroup = Boolean(item.group) && item.group !== nav[index - 1]?.group;
               return (
-                <Link key={item.href} href={item.href} className={active ? "active" : ""}>
-                  <Icon size={18} />
-                  {item.label}
-                </Link>
+                <div key={item.href}>
+                  {showGroup ? <div className="nav-group">{item.group}</div> : null}
+                  <Link href={item.href} className={active ? "active" : ""}>
+                    <Icon size={18} />
+                    {item.label}
+                  </Link>
+                </div>
               );
             })}
           </nav>
@@ -186,7 +216,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {dark ? "حالت روشن" : "حالت تیره"}
             </button>
             <div style={{ color: "#e4cfc0", fontSize: 12, padding: "0 8px" }}>
-              {me?.staff.name ?? "کارشناس"} · {me?.staff.roleLabel ?? "مدیر سیستم"} · Ctrl+K
+              {me?.staff.name ?? "کارشناس"} · نقش فعلی: {me?.staff.roleLabel ?? "در حال خواندن"} · Ctrl+K
             </div>
           </div>
         </aside>

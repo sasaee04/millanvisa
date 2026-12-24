@@ -16,6 +16,7 @@ export async function GET(request: Request) {
       role: access.role,
       realRole: access.realRole,
       roleLabel: roleLabel(access.role),
+      owner: access.owner,
     },
     gemini: {
       configured: geminiKeyPresent(),

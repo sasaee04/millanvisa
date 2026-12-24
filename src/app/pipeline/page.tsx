@@ -64,7 +64,7 @@ export default function PipelinePage() {
     <div>
       <div className="topbar">
         <div>
-          <h1>قیف فروش</h1>
+          <h1>قیف فروش / کانبان ۱۰ مرحله‌ای</h1>
           <p className="muted">کارت را بکشید و در مرحله بعد رها کنید. داده‌های نمونه با برچسب مشخص‌اند.</p>
         </div>
       </div>

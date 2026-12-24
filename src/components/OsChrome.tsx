@@ -6,7 +6,9 @@ import { api } from "@/lib/client";
 
 const LINKS = [
   { href: "/today", label: "کار امروز" },
+  { href: "/processes", label: "فرایندها" },
   { href: "/pipeline", label: "قیف فروش" },
+  { href: "/portals", label: "پرتال" },
   { href: "/leads", label: "سرنخ‌ها" },
   { href: "/contacts", label: "مخاطبان" },
   { href: "/tasks", label: "وظایف" },
