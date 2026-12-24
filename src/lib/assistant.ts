@@ -4,6 +4,7 @@ import { createTask, draftOutbox, financeSummary, searchAll, staleLeads, campaig
 import { getCase, getLead, listLeads } from "./queries";
 import { STAGES, labelOf } from "./catalog";
 import { can, canAny } from "./roles";
+import { maskSensitive, maskValue } from "./mask";
 
 const TOOLS = [
   { name: "who_to_call_today", description: "فهرست کارهای امروز و سرنخ‌هایی که باید تماس گرفته شود", parameters: { type: "object", properties: {} } },
@@ -21,7 +22,7 @@ export async function runAssistant(messages: { role: "user" | "model"; text: str
   if (!geminiKeyPresent()) return { ok: false as const, error: MISSING_KEY_MESSAGE, missingKey: true };
   const key = process.env.GEMINI_API_KEY!.trim();
   const model = await currentModel();
-  const contents: unknown[] = messages.map((m) => ({ role: m.role, parts: [{ text: m.text }] }));
+  const contents: unknown[] = messages.map((m) => ({ role: m.role, parts: [{ text: maskSensitive(m.text) }] }));
   const actions: string[] = [];
 
   for (let step = 0; step < 6; step++) {
@@ -31,7 +32,7 @@ export async function runAssistant(messages: { role: "user" | "model"; text: str
       body: JSON.stringify({
         systemInstruction: {
           parts: [{
-            text: `تو دستیار عملیاتی میلان ویزا هستی. فارسی جواب بده. برای کار با داده حتماً ابزارها را صدا بزن. هیچ پیامکی یا واتس‌اپی را ارسال نکن؛ فقط پیش‌نویس بساز و بگو تأیید کارشناس لازم است. صدور ویزا را تضمین نکن. پاسخ ویزا را از پایگاه دانش بگو و نام مقاله را ذکر کن.\n${await (await import("./kb")).kbGrounding()}`,
+            text: maskSensitive(`تو دستیار عملیاتی میلان ویزا هستی. فارسی جواب بده. برای کار با داده حتماً ابزارها را صدا بزن. هیچ پیامکی یا واتس‌اپی را ارسال نکن؛ فقط پیش‌نویس بساز و بگو تأیید کارشناس لازم است. صدور ویزا را تضمین نکن. پاسخ ویزا را از پایگاه دانش بگو و نام مقاله را ذکر کن. شماره تلفن، ایمیل، مدرک هویتی و نشانی دقیق در داده‌های ارسالی پوشانده شده است.\n${await (await import("./kb")).kbGrounding()}`),
           }],
         },
         contents,
@@ -55,7 +56,7 @@ export async function runAssistant(messages: { role: "user" | "model"; text: str
       const call = part.functionCall!;
       const result = await executeTool(call.name, call.args ?? {}, staffRole);
       actions.push(result.note);
-      responseParts.push({ functionResponse: { name: call.name, response: result.data } });
+      responseParts.push({ functionResponse: { name: call.name, response: maskValue(result.data) } });
     }
     contents.push({ role: "user", parts: responseParts });
   }

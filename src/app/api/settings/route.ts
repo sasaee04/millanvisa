@@ -6,14 +6,16 @@ import { currentModel, geminiKeyPresent, MISSING_KEY_MESSAGE } from "@/lib/gemin
 import { staffAccess } from "@/lib/os";
 
 export async function GET(request: Request) {
-  return withStaff(request, async () =>
-    json({
+  return withStaff(request, async (staff) => {
+    const access = await staffAccess(staff);
+    if (access.role === "viewer") return json({ error: "دسترسی تنظیمات را ندارید" }, 403);
+    return json({
       model: await currentModel(),
       models: MODELS,
       geminiConfigured: geminiKeyPresent(),
       missingMessage: geminiKeyPresent() ? null : MISSING_KEY_MESSAGE,
-    }),
-  );
+    });
+  });
 }
 
 export async function PATCH(request: Request) {

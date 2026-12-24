@@ -64,7 +64,10 @@ export async function GET(request: Request) {
       if (blocked) return blocked;
       return json(await searchAll(url.searchParams.get("q") ?? ""));
     }
-    if (view === "integrations") return json({ integrations: integrationStatuses(), role });
+    if (view === "integrations") {
+      if (role === "viewer") return json({ error: "دسترسی تنظیمات را ندارید" }, 403);
+      return json({ integrations: integrationStatuses(), role });
+    }
     if (view === "intake") {
       const blocked = deny(["intake"]);
       if (blocked) return blocked;

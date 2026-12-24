@@ -13,9 +13,10 @@ export default function SettingsPage() {
   const [role, setRole] = useState("admin");
   const [realRole, setRealRole] = useState("admin");
   const [integrations, setIntegrations] = useState<{ id: string; label: string; mode: string; note: string; secrets: string[] }[]>([]);
+  const [people, setPeople] = useState<{ id: string; full_name: string; email: string | null; role: string; is_sample: boolean }[]>([]);
 
   useEffect(() => {
-    api<{ staff: { realRole?: string } }>("/api/me").then((data) => setRealRole(data.staff.realRole ?? "consultant"));
+    api<{ staff: { realRole?: string } }>("/api/me").then((data) => setRealRole(data.staff.realRole ?? "viewer"));
     api<{ model: string; geminiConfigured: boolean; missingMessage: string | null }>("/api/settings").then((data) => {
       setModel(data.model);
       setConfigured(data.geminiConfigured);
@@ -25,6 +26,7 @@ export default function SettingsPage() {
       setRole(data.role);
       setIntegrations(data.integrations);
     });
+    api<{ staff: typeof people }>("/api/settings/staff").then((data) => setPeople(data.staff)).catch(() => setPeople([]));
   }, []);
 
   async function save(next: string) {
@@ -53,6 +55,26 @@ export default function SettingsPage() {
         </div>
         {saved ? <p className="muted">{saved}</p> : null}
       </div>
+      {realRole === "admin" ? <div className="card">
+        <h3>نقش کاربران</h3>
+        <p className="muted">کاربر تازه‌وارد فقط مشاهده دارد تا مدیر نقش بدهد. نقش‌های نمونه برای نمایش ثابت مانده‌اند.</p>
+        {people.filter((person) => !person.is_sample).map((person) => (
+          <div key={person.id} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 180px", gap: 12, alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
+            <div>
+              <strong>{person.full_name}</strong>
+              <div className="muted">{person.email}</div>
+            </div>
+            <select className="search" style={{ width: "100%" }} value={person.role} onChange={async (event) => {
+              const next = event.target.value;
+              await api("/api/settings/staff", { method: "PATCH", body: JSON.stringify({ id: person.id, role: next }) });
+              setPeople((rows) => rows.map((row) => row.id === person.id ? { ...row, role: next } : row));
+              setSaved("نقش ذخیره شد");
+            }}>
+              {ROLES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+          </div>
+        ))}
+      </div> : null}
       {realRole === "admin" ? <div className="card">
         <h3>پیش‌نمایش نقش و دسترسی</h3>
         <p className="muted">ورود همچنان با حساب Grok Bot است. این انتخاب فقط منو و دسترسی همین میز کار را برای آزمایش نقش عوض می‌کند.</p>

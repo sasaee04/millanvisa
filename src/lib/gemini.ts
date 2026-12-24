@@ -1,5 +1,6 @@
 import { MODELS } from "./catalog";
 import { sqlOne } from "./db";
+import { maskSensitive } from "./mask";
 
 export const MISSING_KEY_MESSAGE =
   "کلید هوش مصنوعی روی سرور تنظیم نشده است. تا وقتی GEMINI_API_KEY در بخش Secrets وارد شود، پیش‌نویس‌ها ساخته نمی‌شوند. قیف، پرونده‌ها و داده‌های نمونه همچنان کار می‌کنند.";
@@ -30,13 +31,13 @@ export async function generateGemini(options: {
   if (!key) return { ok: false, error: MISSING_KEY_MESSAGE, missingKey: true };
 
   const model = await currentModel();
-  const parts: GeminiPart[] = [{ text: options.user }];
+  const parts: GeminiPart[] = [{ text: maskSensitive(options.user) }];
   for (const image of options.images ?? []) {
     parts.push({ inline_data: { mime_type: image.mime, data: image.data } });
   }
 
   const body = {
-    systemInstruction: { parts: [{ text: options.system }] },
+    systemInstruction: { parts: [{ text: maskSensitive(options.system) }] },
     contents: [{ role: "user", parts }],
     generationConfig: {
       temperature: 0.4,

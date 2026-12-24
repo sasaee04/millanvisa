@@ -51,6 +51,7 @@ export function AiPanel({
     <div className="card">
       <h3 style={{ marginTop: 0 }}>پیش‌نویس هوش مصنوعی</h3>
       <p className="muted">خروجی پیش‌نویس است و باید توسط کارشناس بازبینی شود. ارسال خودکار انجام نمی‌شود.</p>
+      <p className="muted">پیش از ارسال به هوش مصنوعی، شماره تلفن، ایمیل، شماره پاسپورت یا کد ملی و نشانی دقیق پوشانده می‌شود.</p>
       {skills.includes("document-review") && !consent ? (
         <div className="banner">برای بررسی مدارک، ابتدا رضایت ارسال مدارک به هوش مصنوعی را ثبت کنید.</div>
       ) : null}

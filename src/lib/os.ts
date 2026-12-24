@@ -8,14 +8,27 @@ type StaffAccess = { realRole: string; role: string };
 
 export async function staffAccess(staff: { email: string; name: string }): Promise<StaffAccess> {
   const email = staff.email.trim().toLowerCase();
-  if (!email) return { realRole: "consultant", role: "consultant" };
-  const row = await sqlOne<{ role: string; preview_role: string | null }>(
+  if (!email) return { realRole: "viewer", role: "viewer" };
+  let row = await sqlOne<{ role: string; preview_role: string | null }>(
     "select role, preview_role from staff_members where lower(email) = $1 and active = true",
     [email],
   );
-  const realRole = row?.role && row.role in { admin: 1, sales_manager: 1, consultant: 1, accountant: 1, marketing: 1 } ? row.role : "consultant";
+  if (!row) {
+    await sql(
+      `insert into staff_members (id, full_name, email, role, active, commission_rate, is_sample)
+       values ($1,$2,$3,'viewer',true,0,false)
+       on conflict do nothing`,
+      [randomUUID(), staff.name.slice(0, 120) || "کاربر", email],
+    );
+    row = await sqlOne<{ role: string; preview_role: string | null }>(
+      "select role, preview_role from staff_members where lower(email) = $1 and active = true",
+      [email],
+    );
+  }
+  const known = { admin: 1, sales_manager: 1, consultant: 1, accountant: 1, marketing: 1, viewer: 1 };
+  const realRole = row?.role && row.role in known ? row.role : "viewer";
   const preview = realRole === "admin" && row?.preview_role ? row.preview_role : null;
-  const role = preview && preview in { admin: 1, sales_manager: 1, consultant: 1, accountant: 1, marketing: 1 } ? preview : realRole;
+  const role = preview && preview in known ? preview : realRole;
   return { realRole, role };
 }
 

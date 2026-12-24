@@ -3,6 +3,7 @@ import { json } from "@/lib/auth";
 import { generateGemini, geminiKeyPresent } from "@/lib/gemini";
 import { fallbackParse } from "@/lib/parse-fallback";
 import { PARSE_SYSTEM } from "@/lib/skills";
+import { maskSensitive } from "@/lib/mask";
 import { currentRole } from "@/lib/os";
 import { canAny } from "@/lib/roles";
 
@@ -20,12 +21,15 @@ export async function POST(request: Request) {
       if (!geminiKeyPresent()) {
         return json({ fields: fallbackParse(text), source: "fallback", missingKey: true });
       }
-      const result = await generateGemini({ system: PARSE_SYSTEM, user: text, json: true });
+      const local = fallbackParse(text) as Record<string, unknown>;
+      const result = await generateGemini({ system: PARSE_SYSTEM, user: maskSensitive(text), json: true });
       if (!result.ok) {
-        return json({ fields: fallbackParse(text), source: "fallback", warning: result.error });
+        return json({ fields: local, source: "fallback", warning: result.error });
       }
       try {
         const fields = JSON.parse(result.text) as Record<string, unknown>;
+        if (local.phone) fields.phone = local.phone;
+        if (local.email) fields.email = local.email;
         return json({ fields, source: "gemini", model: result.model });
       } catch {
         return json({ fields: fallbackParse(text), source: "fallback", warning: "خروجی مدل قابل خواندن نبود" });

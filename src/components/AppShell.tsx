@@ -88,6 +88,7 @@ const ROLE_NAV: Record<string, string[]> = {
   consultant: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/booking", "/inbox", "/cases", "/documents", "/kb", "/privacy"],
   accountant: ["/", "/today", "/finance", "/reports", "/privacy", "/settings"],
   marketing: ["/", "/today", "/inbox", "/intake", "/marketing", "/seo", "/kb", "/reports", "/privacy", "/settings"],
+  viewer: ["/", "/privacy"],
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -121,7 +122,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const bare = pathname.startsWith("/p/") || pathname === "/book" || pathname.startsWith("/pay/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/");
   if (bare) return <>{children}</>;
 
-  const allowed = ROLE_NAV[me?.staff.role ?? "consultant"] ?? ROLE_NAV.consultant;
+  const allowed = ROLE_NAV[me?.staff.role ?? "viewer"] ?? ROLE_NAV.viewer;
   const nav = NAV.filter((item) => allowed.includes(item.href));
   const roleReady = Boolean(me?.staff.role);
   const pathAllowed = !roleReady || allowed.some((href) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)));
@@ -164,6 +165,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
           <div style={{ marginTop: "auto", display: "grid", gap: 8 }}>
+            {me?.staff.role && me.staff.role !== "viewer" ? <>
             <button className="btn" onClick={() => setQuick(true)}>
               <Plus size={16} /> سرنخ سریع
             </button>
@@ -174,6 +176,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             >
               <ClipboardPaste size={16} /> چسباندن پیام
             </button>
+            </> : null}
             <button
               className="btn secondary"
               onClick={toggleTheme}
@@ -197,12 +200,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           ) : null}
           <div className="quick-actions" style={{ gap: 8, justifyContent: "flex-end", marginBottom: 8 }}>
+            {me?.staff.role && me.staff.role !== "viewer" ? <>
             <button className="btn" onClick={() => setQuick(true)}>
               <Plus size={16} /> سرنخ
             </button>
             <button className="btn secondary" onClick={() => setPaste(true)}>
               <ClipboardPaste size={16} /> چسباندن
             </button>
+            </> : null}
             <button className="btn secondary" onClick={toggleTheme}>
               {dark ? <Sun size={16} /> : <Moon size={16} />}
             </button>

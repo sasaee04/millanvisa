@@ -32,6 +32,7 @@ export function OsChrome() {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [role, setRole] = useState("viewer");
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -45,6 +46,7 @@ export function OsChrome() {
       }
     };
     window.addEventListener("keydown", onKey);
+    api<{ staff: { role?: string } }>("/api/me").then((data) => setRole(data.staff.role ?? "viewer")).catch(() => setRole("viewer"));
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
@@ -82,9 +84,9 @@ export function OsChrome() {
 
   return (
     <>
-      <button className="assistant-fab" onClick={() => setAssistant(true)}>
+      {role !== "viewer" ? <button className="assistant-fab" onClick={() => setAssistant(true)}>
         دستیار
-      </button>
+      </button> : null}
       {palette ? (
         <div className="modal-back" onClick={() => setPalette(false)}>
           <div className="card modal" onClick={(e) => e.stopPropagation()}>
@@ -122,6 +124,7 @@ export function OsChrome() {
             <strong>دستیار میلان ویزا</strong>
             <button className="btn secondary" onClick={() => setAssistant(false)}>بستن</button>
           </div>
+          <p className="muted">پیش از ارسال به دستیار، شماره تلفن، ایمیل، شماره پاسپورت یا کد ملی و نشانی دقیق پوشانده می‌شود.</p>
           <div className="chips">
             {["امروز چه کسانی را باید صدا کنم؟", "برای سرنخ‌های ساکت اسپانیا پیگیری بساز", "کدام کمپین سرنخ بهتری آورده؟"].map((text) => (
               <button key={text} className="chip" onClick={() => ask(text)}>{text}</button>

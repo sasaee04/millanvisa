@@ -4,6 +4,7 @@ export const ROLES = [
   { id: "consultant", label: "مشاور" },
   { id: "accountant", label: "حسابدار" },
   { id: "marketing", label: "بازاریابی" },
+  { id: "viewer", label: "فقط مشاهده" },
 ] as const;
 
 export type RoleId = (typeof ROLES)[number]["id"];
@@ -14,6 +15,7 @@ const ACCESS: Record<RoleId, string[]> = {
   consultant: ["crm", "tasks", "booking", "inbox", "kb"],
   accountant: ["finance", "reports"],
   marketing: ["marketing", "intake", "reports", "inbox", "kb"],
+  viewer: [],
 };
 
 export function can(role: string, area: string) {

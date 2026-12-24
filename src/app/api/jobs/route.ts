@@ -8,6 +8,7 @@ import { can } from "@/lib/roles";
 export async function POST(request: Request) {
   return withStaff(request, async (staff) => {
     const role = await currentRole(staff);
+    if (role === "viewer") return json({ skipped: true, results: [], reminders: 0, backup: false });
     const { draftDueReminders } = await import("@/lib/booking");
     const { maybeDailyBackup } = await import("@/lib/backup");
     const reminders = await draftDueReminders();
