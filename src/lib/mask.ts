@@ -19,7 +19,7 @@ export function maskValue(value: unknown): unknown {
   if (value && typeof value === "object") {
     const next: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
-      if (/phone|email|passport|address|national|notes|recipient/i.test(key)) next[key] = item ? "[پوشانده]" : item;
+      if (/phone|mobile|email|passport|address|national|notes|recipient/i.test(key)) next[key] = item ? "[پوشانده]" : item;
       else next[key] = maskValue(item);
     }
     return next;

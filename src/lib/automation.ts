@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "./db";
-import { createTask, draftOutbox, staleLeads } from "./os";
+import { staleLeads } from "./os";
 import { addActivity } from "./queries";
+import { enqueueAgentAction } from "./agent_queue";
 
 type Rule = {
   id: string;
@@ -56,11 +57,15 @@ async function applyRule(rule: Rule) {
         await sql("update leads set heat = coalesce(heat, 'unknown'), next_action = coalesce(next_action, 'تماس اول') where id = $1", [lead.id]);
       }
       if (actions.some((a) => a.type === "draft_welcome")) {
-        await draftOutbox({
-          channel: "whatsapp",
-          recipient: lead.phone,
+        await enqueueAgentAction({
           leadId: lead.id,
-          body: `سلام ${lead.full_name}، درخواست شما در میلان ویزا ثبت شد. برای مشاوره رایگان حضوری در دفتر ونک با ما در تماس باشید. صدور ویزا تضمین نمی‌شود.`,
+          actionType: "send_whatsapp",
+          channel: "whatsapp",
+          title: `خوش‌آمد ${lead.full_name}`,
+          draftMessage: `سلام ${lead.full_name}، درخواست شما در میلان ویزا ثبت شد. برای مشاوره رایگان حضوری در دفتر ونک با ما در تماس باشید. صدور ویزا تضمین نمی‌شود.`,
+          rationale: "قانون اتوماسیون سرنخ جدید؛ ارسال فقط پس از تأیید انسانی",
+          source: "automation",
+          createdBy: "اتوماسیون",
         });
       }
     }
@@ -71,14 +76,27 @@ async function applyRule(rule: Rule) {
     const quiet = await staleLeads(days);
     for (const lead of quiet as { id: string; full_name: string; phone: string | null }[]) {
       if (actions.some((a) => a.type === "create_followup")) {
-        await createTask({ title: `پیگیری سکوت ${lead.full_name}`, leadId: lead.id, kind: "followup" });
+        await enqueueAgentAction({
+          leadId: lead.id,
+          actionType: "create_followup",
+          channel: "system",
+          title: `پیگیری سکوت ${lead.full_name}`,
+          draftMessage: `پیگیری سکوت ${lead.full_name}`,
+          rationale: "قانون اتوماسیون سکوت سرنخ؛ وظیفه پس از تأیید انسانی ساخته می‌شود",
+          source: "automation",
+          createdBy: "اتوماسیون",
+        });
       }
       if (actions.some((a) => a.type === "draft_followup")) {
-        await draftOutbox({
-          channel: "whatsapp",
-          recipient: lead.phone,
+        await enqueueAgentAction({
           leadId: lead.id,
-          body: `سلام ${lead.full_name}، اگر هنوز برای اقدام مهاجرتی سؤال دارید، کارشناس میلان ویزا آماده راهنمایی است. صدور ویزا تضمین نمی‌شود.`,
+          actionType: "send_whatsapp",
+          channel: "whatsapp",
+          title: `پیگیری واتس‌اپ ${lead.full_name}`,
+          draftMessage: `سلام ${lead.full_name}، اگر هنوز برای اقدام مهاجرتی سؤال دارید، کارشناس میلان ویزا آماده راهنمایی است. صدور ویزا تضمین نمی‌شود.`,
+          rationale: "قانون اتوماسیون سکوت سرنخ؛ ارسال فقط پس از تأیید انسانی",
+          source: "automation",
+          createdBy: "اتوماسیون",
         });
       }
     }
@@ -90,11 +108,16 @@ async function applyRule(rule: Rule) {
     );
     for (const item of cases) {
       const lead = item.lead_id ? await sql<{ phone: string | null; full_name: string }>("select phone, full_name from leads where id = $1", [item.lead_id]) : [];
-      await draftOutbox({
-        channel: "sms",
-        recipient: lead[0]?.phone,
+      await enqueueAgentAction({
         leadId: item.lead_id,
-        body: `${lead[0]?.full_name ?? "متقاضی"}، بخشی از مدارک پرونده هنوز ناقص است. لطفاً با کارشناس میلان ویزا هماهنگ کنید.`,
+        caseId: item.id,
+        actionType: "send_sms",
+        channel: "sms",
+        title: `یادآوری مدارک ${item.title}`,
+        draftMessage: `${lead[0]?.full_name ?? "متقاضی"}، بخشی از مدارک پرونده هنوز ناقص است. لطفاً با کارشناس میلان ویزا هماهنگ کنید.`,
+        rationale: "قانون مدارک ناقص؛ پیامک فقط پس از تأیید انسانی ارسال می‌شود",
+        source: "automation",
+        createdBy: "اتوماسیون",
       });
     }
     return `${rule.name}: ${cases.length} پرونده ناقص`;
@@ -104,10 +127,15 @@ async function applyRule(rule: Rule) {
       "select id, code, lead_id, title from invoices where status <> 'paid' and due_at < now()",
     );
     for (const invoice of invoices) {
-      await draftOutbox({
-        channel: "sms",
+      await enqueueAgentAction({
         leadId: invoice.lead_id,
-        body: `یادآوری مالی میلان ویزا: ${invoice.code} هنوز تسویه نشده است.`,
+        actionType: "send_sms",
+        channel: "sms",
+        title: `یادآوری فاکتور ${invoice.code}`,
+        draftMessage: `یادآوری مالی میلان ویزا: ${invoice.code} هنوز تسویه نشده است.`,
+        rationale: "قانون فاکتور معوق؛ پیامک فقط پس از تأیید انسانی ارسال می‌شود",
+        source: "automation",
+        createdBy: "اتوماسیون",
       });
     }
     return `${rule.name}: ${invoices.length} فاکتور معوق`;

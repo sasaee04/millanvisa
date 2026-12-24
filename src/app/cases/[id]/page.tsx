@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AiPanel } from "@/components/AiPanel";
+import { IntelligenceCard } from "@/components/IntelligenceCard";
 import { api } from "@/lib/client";
 import { CASE_SKILLS, COUNTRIES, DOC_KINDS, SERVICES, STAGES, labelOf } from "@/lib/catalog";
 import { formatJalali, toFaDigits } from "@/lib/format";
@@ -171,6 +172,7 @@ export default function CaseDetailPage() {
           ))}
         </div>
       </div>
+      {lead ? <IntelligenceCard leadId={lead.id} /> : null}
       <AiPanel skills={CASE_SKILLS} leadId={lead?.id} caseId={item.id} phone={lead?.phone} consent={lead?.ai_consent} />
       <div className="card">
         <h3>فعالیت‌ها</h3>

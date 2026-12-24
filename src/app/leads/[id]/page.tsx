@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AiPanel } from "@/components/AiPanel";
+import { IntelligenceCard } from "@/components/IntelligenceCard";
 import { api } from "@/lib/client";
 import { COUNTRIES, HEATS, LEAD_SKILLS, OWNERS, SERVICES, SOURCES, STAGES, countriesForService, labelOf } from "@/lib/catalog";
 import { faWord, formatJalali, localizeStageWords, toFaDigits, waLink } from "@/lib/format";
@@ -61,7 +62,7 @@ export default function LeadDetailPage() {
             {lead.full_name} {lead.is_sample ? <span className="sample">نمونه</span> : null}
           </h1>
           <p className="muted">
-            {toFaDigits(lead.code)} · {labelOf(STAGES, lead.stage)} · ثبت {formatJalali(lead.created_at, true)}
+            {toFaDigits(lead.code)} · {labelOf(STAGES, lead.stage)} · چرخه {lead.lifecycle_stage === "customer" ? "مشتری" : lead.lifecycle_stage === "applicant" ? "متقاضی" : "سرنخ"} · ثبت {formatJalali(lead.created_at, true)}
           </p>
         </div>
         <div style={{ display: "flex", gap: 8 }}>
@@ -75,6 +76,14 @@ export default function LeadDetailPage() {
               پرونده {toFaDigits(relatedCase.code)}
             </Link>
           ) : null}
+          {lead.lifecycle_stage !== "customer" ? (
+            <button className="btn secondary" onClick={async () => {
+              await api(`/api/leads/${lead.id}/convert`, { method: "POST", body: JSON.stringify({}) });
+              await load();
+            }}>
+              {lead.lifecycle_stage === "applicant" ? "تبدیل به مشتری" : "تبدیل به متقاضی"}
+            </button>
+          ) : null}
         </div>
       </div>
       <div className="card">
@@ -86,6 +95,7 @@ export default function LeadDetailPage() {
           ))}
         </div>
       </div>
+      <IntelligenceCard leadId={lead.id} refreshKey={`${lead.lifecycle_stage ?? ""}-${lead.updated_at}`} />
       <div className="grid charts">
         <div className="card grid">
           <label className="field">

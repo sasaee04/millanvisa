@@ -98,7 +98,17 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (!sets.length) return json({ lead });
     params.push(id);
     const stageChanged = typeof next.stage === "string" && next.stage !== lead.stage;
-    if (stageChanged) sets.push("stage_entered_at = now()");
+    if (stageChanged) {
+      sets.push("stage_entered_at = now()");
+      if (next.stage === "proposal") sets.push("proposal_sent_at = coalesce(proposal_sent_at, now())");
+      if (["qualified", "consultation", "proposal"].includes(String(next.stage))) {
+        sets.push("lifecycle_stage = case when lifecycle_stage = 'customer' then lifecycle_stage else 'applicant' end");
+      }
+      if (["contract", "documents", "embassy", "approved"].includes(String(next.stage))) {
+        sets.push("lifecycle_stage = 'customer'");
+        sets.push("converted_at = coalesce(converted_at, now())");
+      }
+    }
     sets.push("updated_at = now()");
     sets.push("last_touch_at = now()");
     if (!lead.first_response_at && (stageChanged || body.mark_responded)) {

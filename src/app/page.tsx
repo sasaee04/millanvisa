@@ -52,9 +52,16 @@ export default function DashboardPage() {
   const [error, setError] = useState("");
   const [report, setReport] = useState("");
   const [busy, setBusy] = useState(false);
+  const [intel, setIntel] = useState<{
+    stalled: { lead_id: string; customer_name: string; deal_title: string; days_since_proposal: number; risk_level: string; stall_reason: string; value_eur: number; is_sample?: boolean }[];
+    at_risk: { lead_id: string; name: string; risk_label: string; reason: string; next_best_action: string; is_sample: boolean }[];
+    pending_agent_actions: number;
+    weighted_pipeline_eur: number;
+  } | null>(null);
 
   useEffect(() => {
     api<Dash>("/api/dashboard").then(setData).catch((err) => setError(err.message));
+    api<NonNullable<typeof intel>>("/api/intelligence").then(setIntel).catch(() => setIntel(null));
   }, []);
 
   async function weeklyReport() {
@@ -101,7 +108,36 @@ export default function DashboardPage() {
         <Kpi label="نقص مدارک" value={`${toFaDigits(stats.kpis.deficientRate)}٪`} />
         <Kpi label="رضایت" value={stats.kpis.avgSatisfaction == null ? "—" : toFaDigits(stats.kpis.avgSatisfaction)} />
         <Kpi label="سرنخ معرفی‌شده" value={toFaDigits(stats.kpis.referrals)} />
+        <Kpi label="ارزش وزنی قیف" value={intel ? formatEuro(intel.weighted_pipeline_eur) : "—"} hint="ارزش × احتمال برد" />
+        <Kpi label="صف تأیید" value={intel ? toFaDigits(intel.pending_agent_actions) : "—"} hint="پیشنهاد در انتظار تأیید انسانی" />
       </div>
+      {intel ? (
+        <div className="grid charts">
+          <div className="card">
+            <h3>فرصت‌های معطل</h3>
+            {intel.stalled.length === 0 ? <p className="muted">پیشنهاد معطلی در ۹۰ روز اخیر نیست.</p> : null}
+            {intel.stalled.slice(0, 6).map((item) => (
+              <div key={item.lead_id} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
+                <Link href={`/leads/${item.lead_id}`}><strong>{item.customer_name}</strong></Link> {item.is_sample ? <span className="sample">نمونه</span> : null}
+                <div className="muted">{item.deal_title} · {toFaDigits(item.days_since_proposal)} روز · {formatEuro(item.value_eur)}</div>
+                <div className="muted">{item.stall_reason}</div>
+              </div>
+            ))}
+          </div>
+          <div className="card">
+            <h3>مشتریان در معرض ریزش و اقدام بعدی</h3>
+            {intel.at_risk.length === 0 ? <p className="muted">مورد پرریسکی ثبت نشده است.</p> : null}
+            {intel.at_risk.map((item) => (
+              <div key={item.lead_id} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
+                <Link href={`/leads/${item.lead_id}`}><strong>{item.name}</strong></Link> {item.is_sample ? <span className="sample">نمونه</span> : null}
+                <div className="muted">{item.risk_label}: {item.reason}</div>
+                <div>اقدام بعدی: {item.next_best_action}</div>
+              </div>
+            ))}
+            {intel.pending_agent_actions ? <p><Link href="/approvals">رفتن به صف تأیید</Link></p> : null}
+          </div>
+        </div>
+      ) : null}
       <div className="grid charts">
         <div className="card">
           <h3>تبدیل مراحل قیف</h3>

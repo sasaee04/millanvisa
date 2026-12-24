@@ -14,7 +14,8 @@ import {
 } from "@dnd-kit/core";
 import { api } from "@/lib/client";
 import { COUNTRIES, SERVICES, STAGES, labelOf } from "@/lib/catalog";
-import { toFaDigits } from "@/lib/format";
+import { formatEuro, toFaDigits } from "@/lib/format";
+import { leadProbability } from "@/lib/crm_adapt";
 import type { Lead } from "@/lib/types";
 
 export default function PipelinePage() {
@@ -82,11 +83,16 @@ export default function PipelinePage() {
 
 function Column({ id, title, hint, leads }: { id: string; title: string; hint: string; leads: Lead[] }) {
   const { setNodeRef, isOver } = useDroppable({ id });
+  const total = leads.reduce((sum, lead) => sum + (lead.estimated_value_eur ?? 0), 0);
+  const weighted = Math.round(leads.reduce((sum, lead) => sum + ((lead.estimated_value_eur ?? 0) * leadProbability(lead)) / 100, 0));
   return (
     <div ref={setNodeRef} className="column" style={{ outline: isOver ? "2px solid var(--brand)" : undefined }}>
       <strong>{title}</strong>
       <div className="muted" style={{ fontSize: 12 }}>
         {hint} · {toFaDigits(leads.length)}
+      </div>
+      <div className="muted" style={{ fontSize: 12 }}>
+        ارزش {formatEuro(total)} · وزنی {formatEuro(weighted)}
       </div>
       {leads.map((lead) => (
         <LeadCard key={lead.id} lead={lead} />
@@ -109,6 +115,9 @@ function LeadCard({ lead }: { lead: Lead }) {
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 12 }}>
         <span className={`heat-${lead.heat ?? "cold"}`}>{lead.heat === "hot" ? "داغ" : lead.heat === "warm" ? "گرم" : lead.heat === "cold" ? "سرد" : "نامشخص"}</span>
         <span>{lead.score == null ? "—" : toFaDigits(lead.score)}</span>
+      </div>
+      <div className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+        {lead.estimated_value_eur == null ? "بدون برآورد" : formatEuro(lead.estimated_value_eur)} · احتمال {toFaDigits(leadProbability(lead))}٪
       </div>
       {lead.is_sample ? <span className="sample">نمونه</span> : null}
       <select

@@ -133,6 +133,14 @@ html.dark .banner { background: #3a2a12; color: #f3d7a0; border-color: #6a4e1e; 
   display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 8px;
   background: rgba(196,165,116,.25); color: var(--brand); font-size: 11px;
 }
+.nav-badge {
+  margin-inline-start: auto;
+  min-width: 22px;
+  justify-content: center;
+  background: #f3e6c8;
+  color: #2c1218;
+  font-weight: 700;
+}
 .kanban { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 12px; }
 .column {
   min-width: 240px; width: 240px; background: rgba(255,255,255,.35);

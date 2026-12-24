@@ -14,6 +14,8 @@ export default function SettingsPage() {
   const [realRole, setRealRole] = useState("admin");
   const [integrations, setIntegrations] = useState<{ id: string; label: string; mode: string; note: string; secrets: string[] }[]>([]);
   const [people, setPeople] = useState<{ id: string; full_name: string; email: string | null; role: string; is_sample: boolean; owner?: boolean }[]>([]);
+  const [bpms, setBpms] = useState<{ mode: string; baseUrl: string | null; tokenConfigured: boolean; note: string; secrets: string[]; mappings: { service: string; process_key: string; bpmn_process_key: string }[] } | null>(null);
+  const [bpmsUrl, setBpmsUrl] = useState("");
 
   useEffect(() => {
     api<{ staff: { realRole?: string } }>("/api/me").then((data) => setRealRole(data.staff.realRole ?? "viewer"));
@@ -27,6 +29,7 @@ export default function SettingsPage() {
       setIntegrations(data.integrations);
     });
     api<{ staff: typeof people }>("/api/settings/staff").then((data) => setPeople(data.staff)).catch(() => setPeople([]));
+    api<NonNullable<typeof bpms>>("/api/settings/bpms").then((data) => { setBpms(data); setBpmsUrl(data.baseUrl ?? ""); }).catch(() => setBpms(null));
   }, []);
 
   async function save(next: string) {
@@ -119,6 +122,24 @@ export default function SettingsPage() {
           setSaved("اعلان فعال شد");
         }}>فعال‌سازی اعلان</button>
       </div>
+      {realRole === "admin" ? <div className="card">
+        <h3>اتصال به BPMS ملاصدرا</h3>
+        <p className="muted">{bpms?.note ?? "وضعیت اتصال خوانده نشد."}</p>
+        <p>حالت: {bpms?.mode === "ready" ? "آماده اتصال" : "نمایشی"} · توکن: {bpms?.tokenConfigured ? "تنظیم شده" : "تنظیم نشده"}</p>
+        <p className="muted">کلیدها فقط از کارت Secrets خوانده می‌شوند: {(bpms?.secrets ?? ["OPERATON_BASE_URL", "OPERATON_TOKEN"]).join("، ")}</p>
+        <label className="field">
+          نشانی پایه
+          <input value={bpmsUrl} onChange={(e) => setBpmsUrl(e.target.value)} placeholder="https://bpms.example.com" />
+        </label>
+        <button className="btn secondary" style={{ marginTop: 8 }} onClick={async () => {
+          const data = await api<NonNullable<typeof bpms>>("/api/settings/bpms", { method: "PATCH", body: JSON.stringify({ baseUrl: bpmsUrl }) });
+          setBpms(data);
+          setSaved("نشانی BPMS ذخیره شد. توکن در پایگاه داده ذخیره نمی‌شود.");
+        }}>ذخیره نشانی</button>
+        {(bpms?.mappings ?? []).map((item) => (
+          <div key={item.process_key} className="muted">{item.service}: {item.process_key} → {item.bpmn_process_key}</div>
+        ))}
+      </div> : null}
       <div className="card">
         <h3>اتصال‌ها</h3>
         {integrations.map((item) => (

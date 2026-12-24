@@ -7,6 +7,8 @@ import { api } from "@/lib/client";
 const LINKS = [
   { href: "/today", label: "کار امروز" },
   { href: "/processes", label: "فرایندها" },
+  { href: "/approvals", label: "صف تأیید" },
+  { href: "/catalog", label: "کاتالوگ خدمات" },
   { href: "/pipeline", label: "قیف فروش" },
   { href: "/portals", label: "پرتال" },
   { href: "/leads", label: "سرنخ‌ها" },
@@ -82,7 +84,7 @@ export function OsChrome() {
     }
   }
 
-  if (pathname.startsWith("/p/") || pathname === "/book" || pathname.startsWith("/pay/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/")) return null;
+  if (pathname.startsWith("/p/") || pathname === "/book" || pathname === "/apply" || pathname === "/track" || pathname.startsWith("/pay/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/")) return null;
 
   return (
     <>

@@ -104,6 +104,16 @@ export function integrationStatuses(): IntegrationStatus[] {
         : "حالت نمایشی: پیام ورودی در صندوق ثبت می‌شود و ارسال واقعی انجام نمی‌شود.",
     },
     {
+      id: "bpms",
+      label: "اتصال به BPMS ملاصدرا",
+      live: present("OPERATON_BASE_URL") && present("OPERATON_TOKEN"),
+      secrets: ["OPERATON_BASE_URL", "OPERATON_TOKEN"],
+      mode: present("OPERATON_BASE_URL") && present("OPERATON_TOKEN") ? "live" : "demo",
+      note: present("OPERATON_BASE_URL") && present("OPERATON_TOKEN")
+        ? "نشانی و توکن تنظیم شده‌اند. اتصال واقعی موتور فرایند هنوز در حالت آماده‌سازی است."
+        : "حالت نمایشی: نگاشت خدمت به کلید فرایند ذخیره می‌شود و تماسی با BPMS برقرار نمی‌شود.",
+    },
+    {
       id: "webhook",
       label: "وب‌هوک جذب سرنخ",
       live: present("INTAKE_WEBHOOK_TOKEN"),

@@ -32,6 +32,7 @@ export type Lead = {
   updated_at: string;
   stage_entered_at: string;
   assignee_id?: string | null;
+  contact_id?: string | null;
   tags?: string | null;
   utm_source?: string | null;
   utm_medium?: string | null;
@@ -39,6 +40,12 @@ export type Lead = {
   utm_content?: string | null;
   last_touch_at?: string | null;
   sla_due_at?: string | null;
+  lifecycle_stage?: "lead" | "applicant" | "customer" | string | null;
+  proposal_sent_at?: string | null;
+  stall_reason?: string | null;
+  next_followup_at?: string | null;
+  win_probability?: number | null;
+  converted_at?: string | null;
 };
 
 export type CaseRecord = {

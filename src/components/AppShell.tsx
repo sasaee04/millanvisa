@@ -23,6 +23,7 @@ import {
   BarChart3,
   ScrollText,
   Workflow,
+  ClipboardCheck,
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { COUNTRIES, SERVICES, SOURCES, countriesForService, labelOf } from "@/lib/catalog";
@@ -64,6 +65,8 @@ const NAV = [
   { href: "/today", label: "وظایف / کار امروز", icon: Users, group: "CRM" },
   { href: "/tasks", label: "فهرست وظایف", icon: FolderOpen, group: "CRM" },
   { href: "/processes", label: "فرایند سرنخ تا مشتری", icon: Workflow, group: "فرایندها" },
+  { href: "/approvals", label: "صف تأیید", icon: ClipboardCheck, group: "فرایندها" },
+  { href: "/catalog", label: "کاتالوگ خدمات", icon: BookOpen, group: "فرایندها" },
   { href: "/automation", label: "اتوماسیون / قوانین", icon: Settings, group: "فرایندها" },
   { href: "/booking", label: "رزرو مشاوره", icon: CalendarDays, group: "فرایندها" },
   { href: "/portals", label: "پرتال", icon: BookOpen, group: "فرایندها" },
@@ -87,8 +90,8 @@ type Me = {
 
 const ROLE_NAV: Record<string, string[]> = {
   admin: NAV.map((item) => item.href),
-  sales_manager: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/booking", "/portals", "/inbox", "/cases", "/documents", "/finance", "/kb", "/reports", "/audit", "/automation", "/intake", "/privacy", "/settings"],
-  consultant: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/booking", "/portals", "/inbox", "/cases", "/documents", "/kb", "/privacy"],
+  sales_manager: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/approvals", "/catalog", "/booking", "/portals", "/inbox", "/cases", "/documents", "/finance", "/kb", "/reports", "/audit", "/automation", "/intake", "/privacy", "/settings"],
+  consultant: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/approvals", "/catalog", "/booking", "/portals", "/inbox", "/cases", "/documents", "/kb", "/privacy"],
   accountant: ["/", "/today", "/finance", "/reports", "/privacy", "/settings"],
   marketing: ["/", "/today", "/inbox", "/intake", "/marketing", "/seo", "/kb", "/reports", "/privacy", "/settings"],
   viewer: ["/", "/privacy"],
@@ -102,6 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [quick, setQuick] = useState(false);
   const [paste, setPaste] = useState(false);
   const [roleError, setRoleError] = useState("");
+  const [pendingApprovals, setPendingApprovals] = useState(0);
 
   useEffect(() => {
     const saved = localStorage.getItem("mv-theme");
@@ -126,10 +130,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     window.addEventListener("pageshow", onShow);
     document.addEventListener("visibilitychange", onShow);
     api("/api/jobs", { method: "POST" }).catch(() => undefined);
+    const loadPending = () => {
+      api<{ pending: number }>("/api/agent-actions?count=1").then((data) => setPendingApprovals(data.pending)).catch(() => setPendingApprovals(0));
+    };
+    loadPending();
+    window.addEventListener("mv-approvals-changed", loadPending);
+    window.addEventListener("focus", loadPending);
     return () => {
       window.removeEventListener("focus", onShow);
       window.removeEventListener("pageshow", onShow);
       document.removeEventListener("visibilitychange", onShow);
+      window.removeEventListener("mv-approvals-changed", loadPending);
+      window.removeEventListener("focus", loadPending);
     };
   }, []);
 
@@ -144,7 +156,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const bare = pathname.startsWith("/p/") || pathname === "/book" || pathname.startsWith("/pay/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/");
+  const bare = pathname.startsWith("/p/") || pathname === "/book" || pathname === "/apply" || pathname === "/track" || pathname.startsWith("/pay/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/");
   if (bare) return <>{children}</>;
 
   const roleReady = Boolean(me?.staff.role);
@@ -164,7 +176,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="mobile-nav">
         {nav.map((item) => (
           <Link key={item.href} href={item.href} className={`chip ${pathname === item.href ? "on" : ""}`}>
-            {item.group ? `${item.group} · ` : ""}{item.label}
+            {item.label}{item.href === "/approvals" && pendingApprovals ? ` (${toFaDigits(pendingApprovals)})` : ""}
           </Link>
         ))}
       </div>
@@ -189,6 +201,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link href={item.href} className={active ? "active" : ""}>
                     <Icon size={18} />
                     {item.label}
+                    {item.href === "/approvals" && pendingApprovals ? <span className="sample nav-badge">{toFaDigits(pendingApprovals)}</span> : null}
                   </Link>
                 </div>
               );
