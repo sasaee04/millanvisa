@@ -1,15 +1,25 @@
 import { staffActor, withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { createTask, listTasks } from "@/lib/os";
+import { createTask, currentRole, listTasks } from "@/lib/os";
 import { addActivity } from "@/lib/queries";
+import { canAny } from "@/lib/roles";
+
+async function allowTasks(staff: { email: string; name: string }) {
+  const role = await currentRole(staff);
+  return canAny(role, ["crm", "tasks"]);
+}
 
 export async function GET(request: Request) {
-  return withStaff(request, async () => json({ tasks: await listTasks() }));
+  return withStaff(request, async (staff) => {
+    if (!(await allowTasks(staff))) return json({ error: "دسترسی وظایف را ندارید" }, 403);
+    return json({ tasks: await listTasks() });
+  });
 }
 
 export async function POST(request: Request) {
   return withStaff(request, async (staff) => {
+    if (!(await allowTasks(staff))) return json({ error: "دسترسی وظایف را ندارید" }, 403);
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     const title = String(body?.title ?? "").trim();
     if (!title) return json({ error: "عنوان لازم است" }, 400);
@@ -25,7 +35,8 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  return withStaff(request, async () => {
+  return withStaff(request, async (staff) => {
+    if (!(await allowTasks(staff))) return json({ error: "دسترسی وظایف را ندارید" }, 403);
     const body = (await request.json().catch(() => null)) as { id?: string; status?: string } | null;
     if (!body?.id) return json({ error: "شناسه لازم است" }, 400);
     await sql("update tasks set status = $1, completed_at = case when $1 = 'done' then now() else completed_at end where id = $2", [

@@ -2,10 +2,14 @@ import { isUuid, staffActor, withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { addActivity, getCase, getLead, listActivities, listAiOutputs, listChecklist, listDocuments } from "@/lib/queries";
+import { currentRole } from "@/lib/os";
+import { can } from "@/lib/roles";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  return withStaff(request, async () => {
+  return withStaff(request, async (staff) => {
+    const role = await currentRole(staff);
+    if (!can(role, "crm")) return json({ error: "دسترسی پرونده‌ها را ندارید" }, 403);
     if (!isUuid(id)) return json({ error: "شناسه نامعتبر" }, 400);
     const item = await getCase(id);
     if (!item) return json({ error: "پرونده پیدا نشد" }, 404);
@@ -23,6 +27,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   return withStaff(request, async (staff) => {
+    const role = await currentRole(staff);
+    if (!can(role, "crm")) return json({ error: "دسترسی پرونده‌ها را ندارید" }, 403);
     if (!isUuid(id)) return json({ error: "شناسه نامعتبر" }, 400);
     const item = await getCase(id);
     if (!item) return json({ error: "پرونده پیدا نشد" }, 404);

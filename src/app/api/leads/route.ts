@@ -16,7 +16,7 @@ const STAGES_SET = new Set<string>(STAGES.map((s) => s.id));
 
 export async function GET(request: Request) {
   return withStaff(request, async (staff) => {
-    const role = await currentRole(staff.email);
+    const role = await currentRole(staff);
     if (!can(role, "crm")) return json({ error: "دسترسی سرنخ‌ها را ندارید" }, 403);
     return json({ leads: await listLeads() });
   });
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   return withStaff(request, async (staff) => {
-    const role = await currentRole(staff.email);
+    const role = await currentRole(staff);
     if (!can(role, "crm")) return json({ error: "دسترسی سرنخ‌ها را ندارید" }, 403);
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body) return json({ error: "بدنه نامعتبر است" }, 400);

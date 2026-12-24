@@ -1,16 +1,22 @@
 import { json, requireStaff } from "@/lib/auth";
 import { geminiKeyPresent, currentModel, MISSING_KEY_MESSAGE } from "@/lib/gemini";
 import { MODELS } from "@/lib/catalog";
-import { currentRole } from "@/lib/os";
+import { staffAccess } from "@/lib/os";
 import { roleLabel } from "@/lib/roles";
 
 export async function GET(request: Request) {
   const staff = await requireStaff(request);
   if (staff instanceof Response) return staff;
   const model = await currentModel();
-  const role = await currentRole(staff.email);
+  const access = await staffAccess(staff);
   return json({
-    staff: { name: staff.name, email: staff.email, role, roleLabel: roleLabel(role) },
+    staff: {
+      name: staff.name,
+      email: staff.email,
+      role: access.role,
+      realRole: access.realRole,
+      roleLabel: roleLabel(access.role),
+    },
     gemini: {
       configured: geminiKeyPresent(),
       model,

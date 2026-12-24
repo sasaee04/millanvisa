@@ -4,11 +4,40 @@ import { addActivity, getLead, nextLeadCode } from "./queries";
 import { fallbackParse } from "./parse-fallback";
 import { normalizePhone } from "./format";
 
-export async function currentRole(email: string) {
-  const preview = await sqlOne<{ preview_role: string | null }>("select preview_role from app_settings where id = 1");
-  if (preview?.preview_role) return preview.preview_role;
-  const staff = await sqlOne<{ role: string }>("select role from staff_members where lower(email) = lower($1) and active = true", [email]);
-  return staff?.role ?? "admin";
+type StaffAccess = { realRole: string; role: string };
+
+export async function staffAccess(staff: { email: string; name: string }): Promise<StaffAccess> {
+  const email = staff.email.trim().toLowerCase();
+  if (!email) return { realRole: "consultant", role: "consultant" };
+  let row = await sqlOne<{ role: string; preview_role: string | null }>(
+    "select role, preview_role from staff_members where lower(email) = $1 and active = true",
+    [email],
+  );
+  if (!row) {
+    const claimed = await sqlOne<{ id: string }>(
+      "select id from staff_members where role = 'admin' and active = true and is_sample = false limit 1",
+    );
+    if (!claimed) {
+      await sql(
+        `insert into staff_members (id, full_name, email, role, active, commission_rate, is_sample)
+         values ($1,$2,$3,'admin',true,0,false)
+         on conflict do nothing`,
+        [randomUUID(), staff.name.slice(0, 120) || "مدیر", email],
+      );
+      row = await sqlOne<{ role: string; preview_role: string | null }>(
+        "select role, preview_role from staff_members where lower(email) = $1 and active = true",
+        [email],
+      );
+    }
+  }
+  const realRole = row?.role && row.role in { admin: 1, sales_manager: 1, consultant: 1, accountant: 1, marketing: 1 } ? row.role : "consultant";
+  const preview = realRole === "admin" && row?.preview_role ? row.preview_role : null;
+  const role = preview && preview in { admin: 1, sales_manager: 1, consultant: 1, accountant: 1, marketing: 1 } ? preview : realRole;
+  return { realRole, role };
+}
+
+export async function currentRole(staff: { email: string; name: string }) {
+  return (await staffAccess(staff)).role;
 }
 
 export async function listStaff() {

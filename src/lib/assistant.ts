@@ -3,6 +3,7 @@ import { sql } from "./db";
 import { createTask, draftOutbox, financeSummary, searchAll, staleLeads, campaignRoi } from "./os";
 import { getCase, getLead, listLeads } from "./queries";
 import { STAGES, labelOf } from "./catalog";
+import { can, canAny } from "./roles";
 
 const TOOLS = [
   { name: "who_to_call_today", description: "فهرست کارهای امروز و سرنخ‌هایی که باید تماس گرفته شود", parameters: { type: "object", properties: {} } },
@@ -16,7 +17,7 @@ const TOOLS = [
   { name: "finance_snapshot", description: "درآمد، مطالبات و فاکتورهای معوق", parameters: { type: "object", properties: {} } },
 ];
 
-export async function runAssistant(messages: { role: "user" | "model"; text: string }[]) {
+export async function runAssistant(messages: { role: "user" | "model"; text: string }[], staffRole = "consultant") {
   if (!geminiKeyPresent()) return { ok: false as const, error: MISSING_KEY_MESSAGE, missingKey: true };
   const key = process.env.GEMINI_API_KEY!.trim();
   const model = await currentModel();
@@ -52,7 +53,7 @@ export async function runAssistant(messages: { role: "user" | "model"; text: str
     const responseParts = [];
     for (const part of calls) {
       const call = part.functionCall!;
-      const result = await executeTool(call.name, call.args ?? {});
+      const result = await executeTool(call.name, call.args ?? {}, staffRole);
       actions.push(result.note);
       responseParts.push({ functionResponse: { name: call.name, response: result.data } });
     }
@@ -61,15 +62,22 @@ export async function runAssistant(messages: { role: "user" | "model"; text: str
   return { ok: true as const, text: "چند اقدام انجام شد. جزئیات را در سامانه ببینید.", actions, model };
 }
 
-async function executeTool(name: string, args: Record<string, unknown>) {
+function denied() {
+  return { note: "این نقش به این اقدام دسترسی ندارد", data: { error: "forbidden" } };
+}
+
+async function executeTool(name: string, args: Record<string, unknown>, staffRole: string) {
   if (name === "who_to_call_today") {
+    if (!canAny(staffRole, ["crm", "tasks"])) return denied();
     const tasks = await sql("select title, due_at, lead_id from tasks where status = 'open' and (due_at is null or due_at::date <= current_date) order by due_at limit 12");
     return { note: "کارهای امروز خوانده شد", data: { tasks } };
   }
   if (name === "search_records") {
+    if (!canAny(staffRole, ["crm", "finance", "finance_read"])) return denied();
     return { note: "جستجو انجام شد", data: await searchAll(String(args.q ?? "")) };
   }
   if (name === "summarize_case") {
+    if (!can(staffRole, "crm")) return denied();
     const q = String(args.query ?? "");
     const found = await searchAll(q);
     const leadId = (found.leads[0] as { id?: string } | undefined)?.id;
@@ -79,6 +87,7 @@ async function executeTool(name: string, args: Record<string, unknown>) {
     return { note: "خلاصه پرونده آماده شد", data: { lead, case: item } };
   }
   if (name === "create_followups_for_quiet_leads") {
+    if (!can(staffRole, "crm")) return denied();
     const days = Number(args.days ?? 5);
     const country = args.country ? String(args.country) : "";
     const quiet = (await staleLeads(days)) as { id: string; full_name: string; country: string | null; phone: string | null }[];
@@ -96,12 +105,14 @@ async function executeTool(name: string, args: Record<string, unknown>) {
     return { note: `${picked.length} پیگیری ساخته شد و ارسال نشد`, data: { count: picked.length, leads: picked.map((l) => l.full_name) } };
   }
   if (name === "move_lead_stage") {
+    if (!can(staffRole, "crm")) return denied();
     const stage = String(args.stage ?? "");
     if (!STAGES.some((s) => s.id === stage)) return { note: "مرحله نامعتبر", data: { error: "invalid stage" } };
     await sql("update leads set stage = $1, stage_entered_at = now(), updated_at = now(), last_touch_at = now() where id = $2", [stage, String(args.leadId)]);
     return { note: `مرحله به ${labelOf(STAGES, stage)} تغییر کرد`, data: { ok: true } };
   }
   if (name === "draft_message") {
+    if (!canAny(staffRole, ["crm", "marketing"])) return denied();
     const lead = args.leadId ? await getLead(String(args.leadId)) : null;
     const id = await draftOutbox({
       channel: String(args.channel ?? "whatsapp"),
@@ -112,6 +123,7 @@ async function executeTool(name: string, args: Record<string, unknown>) {
     return { note: "پیش‌نویس ساخته شد و ارسال نشد", data: { outboxId: id, needsConfirm: true } };
   }
   if (name === "draft_quote") {
+    if (!can(staffRole, "crm")) return denied();
     const lead = await getLead(String(args.leadId));
     if (!lead) return { note: "سرنخ پیدا نشد", data: { error: "missing lead" } };
     const price = await sql<{ title: string; amount_eur: number }>(
@@ -132,9 +144,11 @@ async function executeTool(name: string, args: Record<string, unknown>) {
     return { note: `پیشنهاد ${code} ساخته شد`, data: { lead: lead.full_name, code, price: price[0] ?? null } };
   }
   if (name === "campaign_performance") {
+    if (!canAny(staffRole, ["marketing", "reports"])) return denied();
     return { note: "عملکرد کمپین خوانده شد", data: { rows: await campaignRoi() } };
   }
   if (name === "finance_snapshot") {
+    if (!canAny(staffRole, ["finance", "finance_read"])) return denied();
     const snap = await financeSummary();
     return { note: "وضعیت مالی خوانده شد", data: { revenue: snap.revenue, receivables: snap.receivables, overdue: snap.overdue.length } };
   }

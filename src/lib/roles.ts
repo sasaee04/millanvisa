@@ -17,7 +17,8 @@ const ACCESS: Record<RoleId, string[]> = {
 };
 
 export function can(role: string, area: string) {
-  const list = ACCESS[(role as RoleId) in ACCESS ? (role as RoleId) : "consultant"];
+  const list = ACCESS[role as RoleId];
+  if (!list) return false;
   return list.includes("*") || list.includes(area);
 }
 

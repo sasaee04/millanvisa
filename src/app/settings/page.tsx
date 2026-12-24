@@ -11,9 +11,11 @@ export default function SettingsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [saved, setSaved] = useState("");
   const [role, setRole] = useState("admin");
+  const [realRole, setRealRole] = useState("admin");
   const [integrations, setIntegrations] = useState<{ id: string; label: string; mode: string; note: string; secrets: string[] }[]>([]);
 
   useEffect(() => {
+    api<{ staff: { realRole?: string } }>("/api/me").then((data) => setRealRole(data.staff.realRole ?? "consultant"));
     api<{ model: string; geminiConfigured: boolean; missingMessage: string | null }>("/api/settings").then((data) => {
       setModel(data.model);
       setConfigured(data.geminiConfigured);
@@ -51,7 +53,7 @@ export default function SettingsPage() {
         </div>
         {saved ? <p className="muted">{saved}</p> : null}
       </div>
-      <div className="card">
+      {realRole === "admin" ? <div className="card">
         <h3>پیش‌نمایش نقش و دسترسی</h3>
         <p className="muted">ورود همچنان با حساب Grok Bot است. این انتخاب فقط منو و دسترسی همین میز کار را برای آزمایش نقش عوض می‌کند.</p>
         <div className="chips">
@@ -59,7 +61,7 @@ export default function SettingsPage() {
             <button key={item.id} className={`chip ${role === item.id ? "on" : ""}`} onClick={async () => { await api("/api/settings/role", { method: "PATCH", body: JSON.stringify({ role: item.id }) }); setRole(item.id); window.location.reload(); }}>{item.label}</button>
           ))}
         </div>
-      </div>
+      </div> : null}
       <div className="card">
         <h3>اتصال‌ها</h3>
         {integrations.map((item) => (

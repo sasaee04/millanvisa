@@ -12,6 +12,8 @@ import {
   listAiOutputs,
   nextCaseCode,
 } from "@/lib/queries";
+import { currentRole } from "@/lib/os";
+import { can } from "@/lib/roles";
 
 const FIELDS = [
   "full_name",
@@ -48,7 +50,9 @@ const FIELDS = [
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  return withStaff(request, async () => {
+  return withStaff(request, async (staff) => {
+    const role = await currentRole(staff);
+    if (!can(role, "crm")) return json({ error: "دسترسی سرنخ‌ها را ندارید" }, 403);
     if (!isUuid(id)) return json({ error: "شناسه نامعتبر" }, 400);
     const lead = await getLead(id);
     if (!lead) return json({ error: "سرنخ پیدا نشد" }, 404);
@@ -64,6 +68,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
   return withStaff(request, async (staff) => {
+    const role = await currentRole(staff);
+    if (!can(role, "crm")) return json({ error: "دسترسی سرنخ‌ها را ندارید" }, 403);
     if (!isUuid(id)) return json({ error: "شناسه نامعتبر" }, 400);
     const lead = await getLead(id);
     if (!lead) return json({ error: "سرنخ پیدا نشد" }, 404);

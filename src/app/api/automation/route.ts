@@ -9,8 +9,8 @@ const TRIGGERS = new Set(["lead_created", "lead_silent", "missing_docs", "invoic
 
 export async function POST(request: Request) {
   return withStaff(request, async (staff) => {
-    const role = await currentRole(staff.email);
-    if (!can(role, "automation") && role !== "admin") return json({ error: "دسترسی اتوماسیون ندارید" }, 403);
+    const role = await currentRole(staff);
+    if (!can(role, "automation")) return json({ error: "دسترسی اتوماسیون ندارید" }, 403);
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     if (body?.action === "toggle" && body.id) {
       await sql("update automation_rules set enabled = not enabled where id = $1", [String(body.id)]);

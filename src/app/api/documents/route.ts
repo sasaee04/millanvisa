@@ -3,16 +3,24 @@ import { isUuid, staffActor, withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { addActivity, getCase, listDocuments } from "@/lib/queries";
+import { currentRole } from "@/lib/os";
+import { can } from "@/lib/roles";
 
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
 const MAX = 8 * 1024 * 1024;
 
 export async function GET(request: Request) {
-  return withStaff(request, async () => json({ documents: await listDocuments() }));
+  return withStaff(request, async (staff) => {
+    const role = await currentRole(staff);
+    if (!can(role, "crm")) return json({ error: "دسترسی مدارک را ندارید" }, 403);
+    return json({ documents: await listDocuments() });
+  });
 }
 
 export async function POST(request: Request) {
   return withStaff(request, async (staff) => {
+    const role = await currentRole(staff);
+    if (!can(role, "crm")) return json({ error: "دسترسی مدارک را ندارید" }, 403);
     const form = await request.formData();
     const file = form.get("file");
     const caseId = String(form.get("caseId") ?? "");

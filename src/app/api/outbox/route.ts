@@ -3,9 +3,13 @@ import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { sendSmsDemoOrLive } from "@/lib/integrations";
 import { sendTelegram } from "@/lib/channels";
+import { currentRole } from "@/lib/os";
+import { canAny } from "@/lib/roles";
 
 export async function POST(request: Request) {
-  return withStaff(request, async () => {
+  return withStaff(request, async (staff) => {
+    const role = await currentRole(staff);
+    if (!canAny(role, ["crm", "marketing"])) return json({ error: "دسترسی ارسال ندارید" }, 403);
     const body = (await request.json().catch(() => null)) as { id?: string; confirm?: boolean } | null;
     if (!body?.id || !body.confirm) return json({ error: "تأیید ارسال لازم است" }, 400);
     const rows = await sql<{ id: string; channel: string; recipient: string | null; body: string; status: string }>(

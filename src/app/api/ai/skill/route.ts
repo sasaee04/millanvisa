@@ -7,6 +7,8 @@ import { CASE_SKILLS, LEAD_SKILLS, SKILLS, type SkillId } from "@/lib/catalog";
 import { addActivity, caseContext, getCase, getLead, leadContext, listCases, listChecklist, listDocuments } from "@/lib/queries";
 import { buildSkillPrompt, skillMeta } from "@/lib/skills";
 import { todayJalali } from "@/lib/format";
+import { currentRole } from "@/lib/os";
+import { can, canAny } from "@/lib/roles";
 
 const ALL = new Set<string>(SKILLS.map((s) => s.id));
 
@@ -14,9 +16,13 @@ export async function POST(request: Request) {
   return withStaff(
     request,
     async (staff) => {
+      const role = await currentRole(staff);
       const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
       const skill = String(body?.skill ?? "") as SkillId;
       if (!ALL.has(skill) || !skillMeta(skill)) return json({ error: "مهارت نامعتبر است" }, 400);
+      const marketingSkill = skill === "marketing-content-calendar" || skill === "lead-finding";
+      if (marketingSkill && !canAny(role, ["marketing", "crm"])) return json({ error: "دسترسی این مهارت را ندارید" }, 403);
+      if (!marketingSkill && !can(role, "crm")) return json({ error: "دسترسی این مهارت را ندارید" }, 403);
 
       const leadId = typeof body?.leadId === "string" && isUuid(body.leadId) ? body.leadId : null;
       const caseId = typeof body?.caseId === "string" && isUuid(body.caseId) ? body.caseId : null;

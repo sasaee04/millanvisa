@@ -3,12 +3,15 @@ import { staffActor, withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { addActivity } from "@/lib/queries";
-import { draftOutbox } from "@/lib/os";
+import { currentRole, draftOutbox } from "@/lib/os";
+import { can } from "@/lib/roles";
 
 const CHANNELS = new Set(["call", "whatsapp", "sms", "note", "email"]);
 
 export async function POST(request: Request) {
   return withStaff(request, async (staff) => {
+    const role = await currentRole(staff);
+    if (!can(role, "crm")) return json({ error: "دسترسی CRM را ندارید" }, 403);
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     const action = String(body?.action ?? "");
     if (action === "activity") {

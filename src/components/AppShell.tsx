@@ -111,7 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const bare = pathname.startsWith("/p/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/");
   if (bare) return <>{children}</>;
 
-  const allowed = ROLE_NAV[me?.staff.role ?? "admin"] ?? ROLE_NAV.admin;
+  const allowed = ROLE_NAV[me?.staff.role ?? "consultant"] ?? ROLE_NAV.consultant;
   const nav = NAV.filter((item) => allowed.includes(item.href));
   const roleReady = Boolean(me?.staff.role);
   const pathAllowed = !roleReady || allowed.some((href) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)));

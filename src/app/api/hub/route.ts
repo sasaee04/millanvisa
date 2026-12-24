@@ -12,8 +12,8 @@ import { currentRole } from "@/lib/os";
 
 export async function GET(request: Request) {
   return withStaff(request, async (staff) => {
-    const role = await currentRole(staff.email);
-    if (!can(role, "marketing") && role !== "admin") return json({ error: "دسترسی بازاریابی ندارید" }, 403);
+    const role = await currentRole(staff);
+    if (!can(role, "marketing")) return json({ error: "دسترسی بازاریابی ندارید" }, 403);
     const [campaigns, posts, roi, optOuts, ga4, ads] = await Promise.all([
       sql("select * from campaigns order by created_at desc"),
       sql("select * from content_posts order by scheduled_at nulls last"),
@@ -28,8 +28,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   return withStaff(request, async (staff) => {
-    const role = await currentRole(staff.email);
-    if (!can(role, "marketing") && role !== "admin" && role !== "sales_manager") {
+    const role = await currentRole(staff);
+    if (!can(role, "marketing")) {
       return json({ error: "دسترسی بازاریابی ندارید" }, 403);
     }
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;

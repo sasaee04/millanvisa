@@ -1,9 +1,12 @@
 import { withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
-import { createLeadFromIntake } from "@/lib/os";
+import { createLeadFromIntake, currentRole } from "@/lib/os";
+import { canAny } from "@/lib/roles";
 
 export async function POST(request: Request) {
-  return withStaff(request, async () => {
+  return withStaff(request, async (staff) => {
+    const role = await currentRole(staff);
+    if (!canAny(role, ["crm", "intake"])) return json({ error: "دسترسی ورود سرنخ را ندارید" }, 403);
     const body = (await request.json().catch(() => null)) as { csv?: string } | null;
     const csv = String(body?.csv ?? "");
     const lines = csv.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);

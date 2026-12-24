@@ -10,13 +10,15 @@ export async function GET(request: Request) {
   return withStaff(request, async (staff) => {
     const url = new URL(request.url);
     const view = url.searchParams.get("view") ?? "today";
-    const role = await currentRole(staff.email);
+    const role = await currentRole(staff);
     const deny = (areas: string[]) => (!canAny(role, areas) ? json({ error: "دسترسی این بخش را ندارید" }, 403) : null);
     if (view === "today") {
       const [tasks, stale, outbox] = await Promise.all([
-        listTasks({ today: true }),
-        staleLeads(3),
-        sql("select * from outbox where status = 'draft' order by created_at desc limit 20"),
+        canAny(role, ["crm", "tasks"]) ? listTasks({ today: true }) : Promise.resolve([]),
+        can(role, "crm") ? staleLeads(3) : Promise.resolve([]),
+        canAny(role, ["crm", "marketing"])
+          ? sql("select * from outbox where status = 'draft' order by created_at desc limit 20")
+          : Promise.resolve([]),
       ]);
       return json({ role, tasks, stale, outbox });
     }
@@ -57,7 +59,11 @@ export async function GET(request: Request) {
       ]);
       return json({ role, campaigns, posts, roi, outbox, integrations: integrationStatuses() });
     }
-    if (view === "search") return json(await searchAll(url.searchParams.get("q") ?? ""));
+    if (view === "search") {
+      const blocked = deny(["crm", "finance", "finance_read"]);
+      if (blocked) return blocked;
+      return json(await searchAll(url.searchParams.get("q") ?? ""));
+    }
     if (view === "integrations") return json({ integrations: integrationStatuses(), role });
     if (view === "intake") {
       const blocked = deny(["intake"]);
@@ -70,7 +76,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  return withStaff(request, async () => {
+  return withStaff(request, async (staff) => {
+    const role = await currentRole(staff);
+    if (!can(role, "automation")) return json({ error: "دسترسی اتوماسیون ندارید" }, 403);
     const body = (await request.json().catch(() => null)) as { action?: string } | null;
     if (body?.action === "run_automations") {
       const results = await runAutomations();

@@ -3,11 +3,15 @@ import { withStaff } from "@/lib/api";
 import { createLeadFromIntake } from "@/lib/os";
 import { pollTelegramLeads } from "@/lib/channels";
 import { runAutomations } from "@/lib/automation";
+import { currentRole } from "@/lib/os";
+import { canAny } from "@/lib/roles";
 
 export async function POST(request: Request) {
   const url = new URL(request.url);
   if (url.searchParams.get("poll") === "1") {
-    return withStaff(request, async () => {
+    return withStaff(request, async (staff) => {
+      const role = await currentRole(staff);
+      if (!canAny(role, ["crm", "intake"])) return json({ error: "دسترسی جذب سرنخ را ندارید" }, 403);
       const polled = await pollTelegramLeads();
       const created = [];
       for (const update of polled.updates.slice(0, 10)) {

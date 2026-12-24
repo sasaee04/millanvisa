@@ -3,11 +3,15 @@ import { json } from "@/lib/auth";
 import { generateGemini, geminiKeyPresent } from "@/lib/gemini";
 import { fallbackParse } from "@/lib/parse-fallback";
 import { PARSE_SYSTEM } from "@/lib/skills";
+import { currentRole } from "@/lib/os";
+import { canAny } from "@/lib/roles";
 
 export async function POST(request: Request) {
   return withStaff(
     request,
-    async () => {
+    async (staff) => {
+      const role = await currentRole(staff);
+      if (!canAny(role, ["crm", "intake"])) return json({ error: "دسترسی استخراج سرنخ را ندارید" }, 403);
       const body = (await request.json().catch(() => null)) as { text?: string } | null;
       const text = String(body?.text ?? "").trim();
       if (!text) return json({ error: "متنی برای استخراج نیست" }, 400);

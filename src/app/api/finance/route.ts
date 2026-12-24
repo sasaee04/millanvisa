@@ -7,13 +7,13 @@ import { currentRole } from "@/lib/os";
 
 export async function POST(request: Request) {
   return withStaff(request, async (staff) => {
-    const role = await currentRole(staff.email);
+    const role = await currentRole(staff);
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     const quoteOnly = body?.action === "quote_from_lead";
-    if (!quoteOnly && !can(role, "finance") && role !== "admin" && role !== "sales_manager") {
+    if (!quoteOnly && !can(role, "finance")) {
       return json({ error: "دسترسی مالی ندارید" }, 403);
     }
-    if (quoteOnly && !can(role, "crm") && role !== "admin" && role !== "sales_manager") {
+    if (quoteOnly && !can(role, "crm")) {
       return json({ error: "دسترسی ساخت پیشنهاد ندارید" }, 403);
     }
     if (body?.action === "pay") {

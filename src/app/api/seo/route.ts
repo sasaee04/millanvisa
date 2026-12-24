@@ -10,8 +10,8 @@ const PAGES = [
 
 export async function GET(request: Request) {
   return withStaff(request, async (staff) => {
-    const role = await currentRole(staff.email);
-    if (!can(role, "marketing") && role !== "admin") return json({ error: "دسترسی سئو ندارید" }, 403);
+    const role = await currentRole(staff);
+    if (!can(role, "marketing")) return json({ error: "دسترسی سئو ندارید" }, 403);
     const reports = [];
     for (const url of PAGES) {
       try {

@@ -2,9 +2,13 @@ import { withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { sql, sqlOne } from "@/lib/db";
 import { runAutomations } from "@/lib/automation";
+import { currentRole } from "@/lib/os";
+import { can } from "@/lib/roles";
 
 export async function POST(request: Request) {
-  return withStaff(request, async () => {
+  return withStaff(request, async (staff) => {
+    const role = await currentRole(staff);
+    if (!can(role, "automation")) return json({ skipped: true, results: [] });
     const row = await sqlOne<{ last_automation_at: string | null }>("select last_automation_at from app_settings where id = 1");
     const last = row?.last_automation_at ? new Date(row.last_automation_at).getTime() : 0;
     if (Date.now() - last < 15 * 60 * 1000) return json({ skipped: true, results: [] });
