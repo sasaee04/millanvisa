@@ -1,0 +1,396 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import {
+  LayoutDashboard,
+  Kanban,
+  Users,
+  FolderOpen,
+  FileSearch,
+  Megaphone,
+  Shield,
+  Settings,
+  Plus,
+  ClipboardPaste,
+  Moon,
+  Sun,
+  Mic,
+} from "lucide-react";
+import { api } from "@/lib/client";
+import { COUNTRIES, SERVICES, SOURCES, countriesForService, labelOf } from "@/lib/catalog";
+import { toFaDigits } from "@/lib/format";
+
+const FIELD_LABELS: Record<string, string> = {
+  full_name: "نام",
+  phone: "تلفن",
+  email: "ایمیل",
+  source: "منبع",
+  service: "خدمت",
+  country: "کشور",
+  age: "سن",
+  marital_status: "وضعیت تأهل",
+  family_notes: "خانواده",
+  occupation: "شغل",
+  income_note: "درآمد",
+  budget_note: "بودجه",
+  travel_history: "سابقه سفر",
+  passport_status: "پاسپورت",
+  city: "شهر",
+  notes: "یادداشت",
+};
+
+function displayField(key: string, value: unknown) {
+  if (value == null || value === "") return "—";
+  if (key === "source") return labelOf(SOURCES, String(value));
+  if (key === "service") return labelOf(SERVICES, String(value));
+  if (key === "country") return labelOf(COUNTRIES, String(value));
+  return toFaDigits(String(value));
+}
+
+const NAV = [
+  { href: "/", label: "داشبورد", icon: LayoutDashboard },
+  { href: "/pipeline", label: "قیف فروش", icon: Kanban },
+  { href: "/leads", label: "سرنخ‌ها", icon: Users },
+  { href: "/cases", label: "پرونده‌ها", icon: FolderOpen },
+  { href: "/documents", label: "مدارک", icon: FileSearch },
+  { href: "/marketing", label: "بازاریابی", icon: Megaphone },
+  { href: "/privacy", label: "حریم خصوصی", icon: Shield },
+  { href: "/settings", label: "تنظیمات", icon: Settings },
+];
+
+type Me = {
+  staff: { name: string; email: string };
+  gemini: { configured: boolean; model: string; missingMessage: string | null };
+};
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [me, setMe] = useState<Me | null>(null);
+  const [dark, setDark] = useState(false);
+  const [quick, setQuick] = useState(false);
+  const [paste, setPaste] = useState(false);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("mv-theme");
+    const preferDark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    setDark(preferDark);
+    document.documentElement.classList.toggle("dark", preferDark);
+    api<Me>("/api/me").then(setMe).catch(() => setMe(null));
+  }, []);
+
+  function toggleTheme() {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    localStorage.setItem("mv-theme", next ? "dark" : "light");
+  }
+
+  return (
+    <>
+      <div className="mobile-nav">
+        {NAV.map((item) => (
+          <Link key={item.href} href={item.href} className={`chip ${pathname === item.href ? "on" : ""}`}>
+            {item.label}
+          </Link>
+        ))}
+      </div>
+      <div className="app-shell">
+        <aside className="sidebar">
+          <div className="brand">
+            <img src="/logo.png" alt="میلان ویزا" />
+            <div>
+              <strong>میلان ویزا</strong>
+              <span>میز کار کارشناسان</span>
+            </div>
+          </div>
+          <nav className="nav">
+            {NAV.map((item) => {
+              const Icon = item.icon;
+              const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              return (
+                <Link key={item.href} href={item.href} className={active ? "active" : ""}>
+                  <Icon size={18} />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <div style={{ marginTop: "auto", display: "grid", gap: 8 }}>
+            <button className="btn" onClick={() => setQuick(true)}>
+              <Plus size={16} /> سرنخ سریع
+            </button>
+            <button
+              className="btn secondary"
+              onClick={() => setPaste(true)}
+              style={{ color: "#f8efe6", borderColor: "rgba(255,255,255,.2)" }}
+            >
+              <ClipboardPaste size={16} /> چسباندن پیام
+            </button>
+            <button
+              className="btn secondary"
+              onClick={toggleTheme}
+              style={{ color: "#f8efe6", borderColor: "rgba(255,255,255,.2)" }}
+            >
+              {dark ? <Sun size={16} /> : <Moon size={16} />}
+              {dark ? "حالت روشن" : "حالت تیره"}
+            </button>
+            <div style={{ color: "#e4cfc0", fontSize: 12, padding: "0 8px" }}>
+              {me?.staff.name ?? "کارشناس"} · ورود با حساب Grok Bot
+            </div>
+          </div>
+        </aside>
+        <main className="main fade-in">
+          {me?.gemini.missingMessage ? <div className="banner">{me.gemini.missingMessage}</div> : null}
+          <div className="quick-actions" style={{ gap: 8, justifyContent: "flex-end", marginBottom: 8 }}>
+            <button className="btn" onClick={() => setQuick(true)}>
+              <Plus size={16} /> سرنخ
+            </button>
+            <button className="btn secondary" onClick={() => setPaste(true)}>
+              <ClipboardPaste size={16} /> چسباندن
+            </button>
+            <button className="btn secondary" onClick={toggleTheme}>
+              {dark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          </div>
+          {children}
+        </main>
+      </div>
+      {quick ? (
+        <QuickAdd
+          onClose={() => setQuick(false)}
+          onCreated={(id) => {
+            setQuick(false);
+            router.push(`/leads/${id}`);
+          }}
+        />
+      ) : null}
+      {paste ? (
+        <PasteParse
+          onClose={() => setPaste(false)}
+          onCreated={(id) => {
+            setPaste(false);
+            router.push(`/leads/${id}`);
+          }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function useVoice(onText: (text: string) => void) {
+  const [listening, setListening] = useState(false);
+  function start() {
+    const Speech = (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognition; SpeechRecognition?: new () => SpeechRecognition })
+      .SpeechRecognition || (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognition }).webkitSpeechRecognition;
+    if (!Speech) {
+      alert("ورود صوتی در این مرورگر پشتیبانی نمی‌شود.");
+      return;
+    }
+    const rec = new Speech();
+    rec.lang = "fa-IR";
+    rec.onresult = (event: SpeechRecognitionEvent) => {
+      const text = event.results[0]?.[0]?.transcript ?? "";
+      if (text) onText(text);
+    };
+    rec.onend = () => setListening(false);
+    setListening(true);
+    rec.start();
+  }
+  return { listening, start };
+}
+
+function QuickAdd({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [source, setSource] = useState("whatsapp");
+  const [service, setService] = useState("");
+  const [country, setCountry] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const countries = useMemo(() => countriesForService(service || null), [service]);
+  const voice = useVoice((text) => {
+    if (!fullName) setFullName(text);
+    else setPhone(text);
+  });
+
+  async function submit() {
+    setBusy(true);
+    setError("");
+    try {
+      const created = await api<{ id: string }>("/api/leads", {
+        method: "POST",
+        body: JSON.stringify({
+          full_name: fullName,
+          phone,
+          source,
+          service: service || null,
+          country: country || null,
+          city: "تهران",
+          next_action: "تماس اول",
+        }),
+      });
+      onCreated(created.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "ثبت نشد");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="modal-back" onClick={onClose} onKeyDown={(e) => e.key === "Escape" && onClose()} role="presentation">
+      <div className="card modal" onClick={(e) => e.stopPropagation()}>
+        <h2 style={{ marginTop: 0 }}>ثبت سریع سرنخ</h2>
+        <p className="muted">فقط نام کافی است. بقیه با پیش‌فرض‌های هوشمند پر می‌شود.</p>
+        <div className="grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
+          <label className="field">
+            نام
+            <input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="مثلاً سارا محمدی" />
+          </label>
+          <label className="field">
+            تلفن
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="۰۹۱۲..." />
+          </label>
+        </div>
+        <p className="muted">منبع</p>
+        <div className="chips">
+          {SOURCES.map((item) => (
+            <button key={item.id} className={`chip ${source === item.id ? "on" : ""}`} onClick={() => setSource(item.id)}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <p className="muted">خدمت</p>
+        <div className="chips">
+          {SERVICES.map((item) => (
+            <button
+              key={item.id}
+              className={`chip ${service === item.id ? "on" : ""}`}
+              onClick={() => {
+                setService(item.id);
+                setCountry(item.countries[0] ?? "");
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        {service ? (
+          <>
+            <p className="muted">کشور</p>
+            <div className="chips">
+              {countries.map((item) => (
+                <button key={item.id} className={`chip ${country === item.id ? "on" : ""}`} onClick={() => setCountry(item.id)}>
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : null}
+        {error ? <p style={{ color: "var(--hot)" }}>{error}</p> : null}
+        <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+          <button className="btn" disabled={busy || !fullName.trim()} onClick={submit}>
+            ثبت سرنخ
+          </button>
+          <button className="btn secondary" onClick={voice.start}>
+            <Mic size={16} /> {voice.listening ? "در حال شنیدن..." : "ورود صوتی"}
+          </button>
+          <button className="btn secondary" onClick={onClose}>
+            بستن
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PasteParse({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+  const [text, setText] = useState("");
+  const [fields, setFields] = useState<Record<string, unknown> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const voice = useVoice((spoken) => setText((prev) => `${prev} ${spoken}`.trim()));
+
+  async function parse() {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api<{ fields: Record<string, unknown>; source: string; warning?: string; missingKey?: boolean }>(
+        "/api/ai/parse",
+        { method: "POST", body: JSON.stringify({ text }) },
+      );
+      setFields(result.fields);
+      setNote(
+        result.missingKey
+          ? "کلید Gemini نیست؛ استخراج ساده از متن انجام شد."
+          : result.source === "gemini"
+            ? "فیلدها با Gemini استخراج شد. قبل از ثبت بازبینی کنید."
+            : result.warning || "استخراج انجام شد.",
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "استخراج نشد");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save() {
+    if (!fields) return;
+    setBusy(true);
+    try {
+      const created = await api<{ id: string }>("/api/leads", {
+        method: "POST",
+        body: JSON.stringify({
+          ...fields,
+          full_name: fields.full_name || "سرنخ بدون نام",
+          notes: fields.notes || text,
+        }),
+      });
+      onCreated(created.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "ثبت نشد");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="modal-back" onClick={onClose} onKeyDown={(e) => e.key === "Escape" && onClose()} role="presentation">
+      <div className="card modal" onClick={(e) => e.stopPropagation()}>
+        <h2 style={{ marginTop: 0 }}>چسباندن پیام و استخراج سرنخ</h2>
+        <p className="muted">متن واتس‌اپ، فرم سایت یا ایمیل را بچسبانید تا فیلدها پر شوند.</p>
+        <textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder="سلام، من و همسرم می‌خوایم با تمکن مالی بریم اسپانیا..." />
+        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+          <button className="btn" disabled={busy || !text.trim()} onClick={parse}>
+            استخراج فیلدها
+          </button>
+          <button className="btn secondary" onClick={voice.start}>
+            <Mic size={16} /> صوت
+          </button>
+        </div>
+        {note ? <p className="muted">{note}</p> : null}
+        {fields ? (
+          <div className="card" style={{ marginTop: 12 }}>
+            {Object.entries(fields).map(([key, value]) => (
+              <div key={key} style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "4px 0" }}>
+                <span className="muted">{FIELD_LABELS[key] ?? key}</span>
+                <strong>{displayField(key, value)}</strong>
+              </div>
+            ))}
+            <button className="btn" style={{ marginTop: 10 }} disabled={busy} onClick={save}>
+              تأیید و ثبت سرنخ
+            </button>
+          </div>
+        ) : null}
+        {error ? <p style={{ color: "var(--hot)" }}>{error}</p> : null}
+        <button className="btn secondary" style={{ marginTop: 12 }} onClick={onClose}>
+          بستن
+        </button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,132 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import {
+  DndContext,
+  DragEndEvent,
+  PointerSensor,
+  TouchSensor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+} from "@dnd-kit/core";
+import { api } from "@/lib/client";
+import { COUNTRIES, SERVICES, STAGES, labelOf } from "@/lib/catalog";
+import { toFaDigits } from "@/lib/format";
+import type { Lead } from "@/lib/types";
+
+export default function PipelinePage() {
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [error, setError] = useState("");
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
+  );
+
+  async function load() {
+    const data = await api<{ leads: Lead[] }>("/api/leads");
+    setLeads(data.leads);
+  }
+
+  useEffect(() => {
+    load().catch((err) => setError(err.message));
+    const onMove = (event: Event) => {
+      const detail = (event as CustomEvent<{ id: string; stage: string }>).detail;
+      if (!detail) return;
+      setLeads((prev) => prev.map((l) => (l.id === detail.id ? { ...l, stage: detail.stage } : l)));
+      void api(`/api/leads/${detail.id}`, { method: "PATCH", body: JSON.stringify({ stage: detail.stage }) }).catch((err) => {
+        setError(err instanceof Error ? err.message : "جابجایی ذخیره نشد");
+        void load();
+      });
+    };
+    window.addEventListener("mv-move-lead", onMove);
+    return () => window.removeEventListener("mv-move-lead", onMove);
+  }, []);
+
+  async function onDragEnd(event: DragEndEvent) {
+    const leadId = String(event.active.id);
+    const stage = event.over ? String(event.over.id) : "";
+    if (!stage || !STAGES.some((s) => s.id === stage)) return;
+    const lead = leads.find((l) => l.id === leadId);
+    if (!lead || lead.stage === stage) return;
+    setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, stage } : l)));
+    try {
+      await api(`/api/leads/${leadId}`, { method: "PATCH", body: JSON.stringify({ stage }) });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "جابجایی ذخیره نشد");
+      load();
+    }
+  }
+
+  return (
+    <div>
+      <div className="topbar">
+        <div>
+          <h1>قیف فروش</h1>
+          <p className="muted">کارت را بکشید و در مرحله بعد رها کنید. داده‌های نمونه با برچسب مشخص‌اند.</p>
+        </div>
+      </div>
+      {error ? <div className="banner">{error}</div> : null}
+      <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+        <div className="kanban">
+          {STAGES.map((stage) => (
+            <Column key={stage.id} id={stage.id} title={stage.label} hint={stage.hint} leads={leads.filter((l) => l.stage === stage.id)} />
+          ))}
+        </div>
+      </DndContext>
+    </div>
+  );
+}
+
+function Column({ id, title, hint, leads }: { id: string; title: string; hint: string; leads: Lead[] }) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+  return (
+    <div ref={setNodeRef} className="column" style={{ outline: isOver ? "2px solid var(--brand)" : undefined }}>
+      <strong>{title}</strong>
+      <div className="muted" style={{ fontSize: 12 }}>
+        {hint} · {toFaDigits(leads.length)}
+      </div>
+      {leads.map((lead) => (
+        <LeadCard key={lead.id} lead={lead} />
+      ))}
+    </div>
+  );
+}
+
+function LeadCard({ lead }: { lead: Lead }) {
+  const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: lead.id });
+  const style = transform ? { transform: `translate(${transform.x}px, ${transform.y}px)` } : undefined;
+  return (
+    <div ref={setNodeRef} style={style} className="lead-card" {...listeners} {...attributes}>
+      <Link href={`/leads/${lead.id}`} onClick={(e) => e.stopPropagation()}>
+        <strong>{lead.full_name}</strong>
+      </Link>
+      <div className="muted" style={{ fontSize: 12 }}>
+        {labelOf(SERVICES, lead.service)} · {labelOf(COUNTRIES, lead.country)}
+      </div>
+      <div style={{ display: "flex", justifyContent: "space-between", marginTop: 6, fontSize: 12 }}>
+        <span className={`heat-${lead.heat ?? "cold"}`}>{lead.heat === "hot" ? "داغ" : lead.heat === "warm" ? "گرم" : lead.heat === "cold" ? "سرد" : "نامشخص"}</span>
+        <span>{lead.score == null ? "—" : toFaDigits(lead.score)}</span>
+      </div>
+      {lead.is_sample ? <span className="sample">نمونه</span> : null}
+      <select
+        className="search"
+        style={{ marginTop: 8 }}
+        value={lead.stage}
+        onPointerDown={(e) => e.stopPropagation()}
+        onChange={(e) => {
+          const stage = e.target.value;
+          window.dispatchEvent(new CustomEvent("mv-move-lead", { detail: { id: lead.id, stage } }));
+        }}
+      >
+        {STAGES.map((stage) => (
+          <option key={stage.id} value={stage.id}>
+            {stage.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
