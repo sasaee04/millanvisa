@@ -1,5 +1,8 @@
+import { withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { sqlOne } from "@/lib/db";
+import { currentRole } from "@/lib/os";
+import { can } from "@/lib/roles";
 import { idpayLive, recordVerifiedPayment, zarinpalLive } from "@/lib/payments";
 
 export async function GET(_request: Request, context: { params: Promise<{ token: string }> }) {
@@ -19,11 +22,15 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
 }
 
 export async function POST(request: Request, context: { params: Promise<{ token: string }> }) {
-  const { token } = await context.params;
-  const intent = await sqlOne<{ gateway: string; status: string }>("select gateway, status from payment_intents where token = $1", [token]);
-  if (!intent) return json({ error: "لینک پرداخت پیدا نشد" }, 404);
-  const live = intent.gateway === "idpay" ? idpayLive() : zarinpalLive();
-  if (live) return json({ error: "در حالت زنده باید از درگاه بانکی پرداخت شود" }, 400);
-  await recordVerifiedPayment(token, `demo-${Date.now()}`, "پرداخت نمایشی");
-  return json({ ok: true, mode: "demo" });
+  return withStaff(request, async (staff) => {
+    const role = await currentRole(staff);
+    if (!can(role, "finance") && !can(role, "crm")) return json({ error: "دسترسی ثبت پرداخت نمایشی را ندارید" }, 403);
+    const { token } = await context.params;
+    const intent = await sqlOne<{ gateway: string; status: string }>("select gateway, status from payment_intents where token = $1", [token]);
+    if (!intent) return json({ error: "لینک پرداخت پیدا نشد" }, 404);
+    const live = intent.gateway === "idpay" ? idpayLive() : zarinpalLive();
+    if (live) return json({ error: "در حالت زنده باید از درگاه بانکی پرداخت شود" }, 400);
+    await recordVerifiedPayment(token, `demo-${Date.now()}`, staff.name || "کارشناس");
+    return json({ ok: true, mode: "demo" });
+  });
 }

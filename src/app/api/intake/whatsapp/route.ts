@@ -19,7 +19,6 @@ function webhookAllowed(request: Request, raw: string) {
     if (safeEqual(signature, expected)) return true;
   }
   if (verifyToken && headerToken && safeEqual(headerToken, verifyToken)) return true;
-  if (!appSecret && !verifyToken && !process.env.WHATSAPP_TOKEN?.trim()) return true;
   return false;
 }
 
