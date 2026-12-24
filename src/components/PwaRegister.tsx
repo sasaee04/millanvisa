@@ -13,7 +13,7 @@ export function PwaRegister() {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).then((reg) => reg.update()).catch(() => undefined);
-    const reloadKey = "mv-sw-reloaded-v4";
+    const reloadKey = "mv-sw-reloaded-v5";
     const onController = () => {
       if (sessionStorage.getItem(reloadKey) === "1") return;
       sessionStorage.setItem(reloadKey, "1");

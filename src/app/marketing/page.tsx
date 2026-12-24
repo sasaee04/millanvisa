@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { SERVICES, SOURCES, labelOf } from "@/lib/catalog";
 import { faWord, formatEuro, formatJalali, toFaDigits } from "@/lib/format";
+import { PageHeader, SkeletonBlock, StatCard } from "@/components/ui";
 
 type Hub = {
   campaigns: { id: string; name: string; channel: string; utm_campaign: string | null; status: string; spend_eur: number; is_sample: boolean }[];
@@ -54,22 +55,20 @@ export default function MarketingPage() {
     }
   }
 
-  if (!hub) return <p className="muted">در حال بارگذاری مرکز بازاریابی...</p>;
+  if (!hub) return <SkeletonBlock rows={5} />;
 
   return (
     <div className="grid">
-      <div className="topbar">
-        <div>
-          <h1>مرکز بازاریابی دیجیتال</h1>
-          <p className="muted">کمپین، محتوا، پیامک، سئو، GA4، Ads و انتساب درآمد. هر اتصال بدون کلید در حالت نمایشی کار می‌کند.</p>
-        </div>
-      </div>
+      <PageHeader title="مرکز بازاریابی دیجیتال" description="کمپین، محتوا، پیامک، سئو، GA4، Ads و انتساب درآمد. هر اتصال بدون کلید در حالت نمایشی کار می‌کند." />
       {error ? <div className="banner">{error}</div> : null}
       <div className="grid kpis">
         {hub.integrations.map((item) => (
-          <div key={item.id} className="card">
-            <strong>{item.label}</strong>
-            <div className="muted">{item.mode === "live" ? "زنده" : "نمایشی"} · {item.note}</div>
+          <div key={item.id} className="card stat-card">
+            <div className="stat-top">
+              <strong>{item.label}</strong>
+              <span className={`pill ${item.mode === "live" ? "ok" : "warn"}`}>{item.mode === "live" ? "زنده" : "نمایشی"}</span>
+            </div>
+            <div className="muted">{item.note}</div>
             {item.mode !== "live" ? <div className="muted">کلید لازم: {item.secrets.join("، ")}</div> : null}
           </div>
         ))}

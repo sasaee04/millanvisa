@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { faWord, formatEuro, formatJalali, toFaDigits } from "@/lib/format";
+import { PageHeader, SkeletonBlock, StatCard, StatusPill } from "@/components/ui";
+import { AlertTriangle, Wallet } from "lucide-react";
 
 type Finance = {
   revenue: number;
@@ -25,21 +27,16 @@ export default function FinancePage() {
   async function load() { setData(await api<Finance>("/api/os?view=finance")); }
   useEffect(() => { load().catch((err) => setError(err.message)); }, []);
   if (error) return <div className="banner">{error}</div>;
-  if (!data) return <p className="muted">در حال بارگذاری مالی...</p>;
+  if (!data) return <SkeletonBlock rows={5} />;
 
   return (
     <div className="grid">
-      <div className="topbar">
-        <div>
-          <h1>مالی</h1>
-          <p className="muted">مبالغ لیست قیمت برآورد نمونه‌اند؛ هزینه خدمات در سایت میلان ویزا منتشر نشده است.</p>
-        </div>
-      </div>
+      <PageHeader title="مالی" description="مبالغ لیست قیمت برآورد نمونه‌اند؛ هزینه خدمات در سایت میلان ویزا منتشر نشده است." />
       {notice ? <div className="banner">{notice}</div> : null}
       <div className="grid kpis">
-        <div className="card"><div className="muted">وصول‌شده</div><strong>{formatEuro(data.revenue)}</strong></div>
-        <div className="card"><div className="muted">مطالبات</div><strong>{formatEuro(data.receivables)}</strong></div>
-        <div className="card"><div className="muted">فاکتور معوق</div><strong>{toFaDigits(data.overdue.length)}</strong></div>
+        <StatCard label="وصول‌شده" value={formatEuro(data.revenue)} icon={<Wallet size={18} />} />
+        <StatCard label="مطالبات" value={formatEuro(data.receivables)} icon={<Wallet size={18} />} />
+        <StatCard label="فاکتور معوق" value={toFaDigits(data.overdue.length)} icon={<AlertTriangle size={18} />} trend={{ label: data.overdue.length ? "نیاز به یادآوری" : "بدون معوق", dir: data.overdue.length ? "down" : "up" }} />
       </div>
       <button className="btn secondary" onClick={async () => { await api("/api/finance", { method: "POST", body: JSON.stringify({ action: "overdue_reminders" }) }); await load(); }}>ساخت یادآوری فاکتور معوق</button>
       <div className="lead-cards">
@@ -60,7 +57,7 @@ export default function FinancePage() {
               <tr key={row.id}>
                 <td>{row.code}</td>
                 <td>{row.title} {row.is_sample ? <span className="sample">نمونه</span> : null}</td>
-                <td>{faWord(row.status)}</td>
+                <td><StatusPill tone={row.status === "paid" ? "ok" : row.status === "overdue" ? "hot" : "warn"}>{faWord(row.status)}</StatusPill></td>
                 <td>{formatEuro(row.total_eur)}</td>
                 <td>{formatEuro(row.paid_eur)}</td>
                 <td>{formatJalali(row.due_at)}</td>

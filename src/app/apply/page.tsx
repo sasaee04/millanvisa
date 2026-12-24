@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { JalaliDatePicker, PublicShell, Stepper } from "@/components/ui";
 
 type Service = {
   process_key: string;
@@ -21,6 +22,7 @@ export default function ApplyPage() {
   const [done, setDone] = useState("");
   const [error, setError] = useState("");
   const service = services.find((item) => item.process_key === picked);
+  const step = done ? 2 : picked ? 1 : 0;
 
   useEffect(() => {
     api<{ services: Service[] }>("/api/public/services").then((data) => setServices(data.services)).catch((err) => setError(err.message));
@@ -40,11 +42,17 @@ export default function ApplyPage() {
   }
 
   return (
-    <div className="grid" style={{ maxWidth: 720, margin: "24px auto" }}>
-      <div className="card">
-        <h1>پذیرش خدمت میلان ویزا</h1>
-        <p className="muted">صدور ویزا تضمین نمی‌شود. پس از ثبت، کد رهگیری دریافت می‌کنید.</p>
+    <PublicShell
+      kicker="میلان ویزا · پذیرش خدمت"
+      title="درخواست مشاوره و پذیرش پرونده"
+      description="صدور ویزا تضمین نمی‌شود. پس از ثبت، کد رهگیری دریافت می‌کنید و کارشناس برای ادامه مسیر با شما تماس می‌گیرد."
+    >
+      <div className="trust">
+        <div className="card"><strong>دفتر ونک</strong><div className="muted">مشاوره حضوری با وقت قبلی</div></div>
+        <div className="card"><strong>پیگیری شفاف</strong><div className="muted">کد رهگیری پس از ثبت درخواست</div></div>
+        <div className="card"><strong>حریم اطلاعات</strong><div className="muted">نمایش عمومی فقط نام کوچک و مرحله</div></div>
       </div>
+      <Stepper steps={["انتخاب خدمت", "تکمیل مشخصات", "دریافت کد"]} current={step} />
       {error ? <div className="banner">{error}</div> : null}
       {done ? <div className="card">{done}</div> : null}
       <div className="card grid">
@@ -56,7 +64,7 @@ export default function ApplyPage() {
           ))}
         </div>
         {service ? <p className="muted">{service.description}</p> : null}
-        <label className="field">نام<input value={fullName} onChange={(e) => setFullName(e.target.value)} /></label>
+        <label className={`field ${fullName.trim() ? "" : ""}`}>نام<input value={fullName} onChange={(e) => setFullName(e.target.value)} /></label>
         <label className="field">موبایل<input value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="۰۹۱۲..." /></label>
         <label className="field">ایمیل<input value={email} onChange={(e) => setEmail(e.target.value)} /></label>
         {(service?.form_schema.fields ?? []).filter((field) => !field.showIf?.field || form[field.showIf.field] === field.showIf.equals).map((field) => (
@@ -75,13 +83,16 @@ export default function ApplyPage() {
                 <option value="true">بله</option>
                 <option value="false">خیر</option>
               </select>
+            ) : field.type === "date" ? (
+              <JalaliDatePicker value={form[field.key] ?? ""} onChange={(value) => setForm((prev) => ({ ...prev, [field.key]: value }))} />
             ) : (
-              <input type={field.type === "number" ? "number" : field.type === "date" ? "text" : "text"} placeholder={field.type === "date" ? "۱۴۰۵/۰۱/۰۱" : undefined} value={form[field.key] ?? ""} onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))} />
+              <input type={field.type === "number" ? "number" : "text"} value={form[field.key] ?? ""} onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))} />
             )}
           </label>
         ))}
+        {!fullName.trim() || !mobile.trim() ? <p className="muted">نام و موبایل برای ثبت لازم است.</p> : null}
         <button className="btn" disabled={!picked || !fullName.trim() || !mobile.trim()} onClick={submit}>ثبت درخواست</button>
       </div>
-    </div>
+    </PublicShell>
   );
 }

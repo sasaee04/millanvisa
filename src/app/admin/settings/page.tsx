@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { formatJalali, toFaDigits } from "@/lib/format";
+import { JalaliDatePicker } from "@/components/ui";
 
 type Settings = {
   company_name: string;
@@ -55,7 +56,7 @@ export default function AdminSettingsPage() {
       <div className="card grid">
         <h3>تعطیلات شمسی</h3>
         {data.holidays.map((item, index) => <div key={index}>{toFaDigits(item.date)} · {item.title}</div>)}
-        <input placeholder="۱۴۰۵/۰۱/۰۱" value={holiday.date} onChange={(e) => setHoliday({ ...holiday, date: e.target.value })} />
+        <JalaliDatePicker value={holiday.date} onChange={(date) => setHoliday({ ...holiday, date })} />
         <input placeholder="عنوان تعطیلی" value={holiday.title} onChange={(e) => setHoliday({ ...holiday, title: e.target.value })} />
         <button className="btn secondary" onClick={() => setData({ ...data, holidays: [...data.holidays, holiday] })}>افزودن تعطیلی</button>
       </div>

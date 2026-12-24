@@ -6,19 +6,24 @@ import { api } from "@/lib/client";
 import { COUNTRIES, SERVICES, SOURCES, STAGES, labelOf } from "@/lib/catalog";
 import { formatJalali, toFaDigits } from "@/lib/format";
 import type { Lead } from "@/lib/types";
+import { Drawer, PageHeader, SkeletonBlock, StatusPill, TableFrame, usePaged } from "@/components/ui";
 
 export default function LeadsPage() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [q, setQ] = useState("");
   const [stage, setStage] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [preview, setPreview] = useState<Lead | null>(null);
+  const [hidden, setHidden] = useState<string[]>([]);
   const [filters, setFilters] = useState<{ id: string; name: string; query: { country?: string; heat?: string; staleDays?: number } | string }[]>([]);
   const [saved, setSaved] = useState<{ country?: string; heat?: string; staleDays?: number } | null>(null);
 
   useEffect(() => {
     api<{ leads: Lead[] }>("/api/leads")
       .then((data) => setLeads(data.leads))
-      .catch((err) => setError(err.message));
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
     api<{ filters: typeof filters }>("/api/os?view=crm").then((data) => setFilters(data.filters)).catch(() => undefined);
   }, []);
 
@@ -32,16 +37,30 @@ export default function LeadsPage() {
       return hay && (!stage || lead.stage === stage) && countryOk && heatOk && staleOk;
     });
   }, [leads, q, stage, saved]);
+  const paged = usePaged(filtered, 12);
+  const columns = [
+    ["code", "شناسه"],
+    ["name", "نام"],
+    ["source", "منبع"],
+    ["service", "خدمت"],
+    ["stage", "مرحله"],
+    ["score", "امتیاز"],
+    ["created", "ثبت"],
+  ] as const;
+
+  function heatTone(heat: string | null) {
+    if (heat === "hot") return "hot" as const;
+    if (heat === "warm") return "warn" as const;
+    return "info" as const;
+  }
 
   return (
     <div>
-      <div className="topbar">
-        <div>
-          <h1>سرنخ‌ها</h1>
-          <p className="muted">جستجو، فیلتر ذخیره‌شده، برچسب و خروجی CSV.</p>
-        </div>
-        <a className="btn secondary" href="/api/export">خروجی CSV</a>
-      </div>
+      <PageHeader
+        title="سرنخ‌ها"
+        description="جستجو، فیلتر ذخیره‌شده، برچسب و خروجی CSV."
+        actions={<a className="btn secondary" href="/api/export">خروجی CSV</a>}
+      />
       {error ? <div className="banner">{error}</div> : null}
       <div className="card" style={{ marginBottom: 12 }}>
         <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="نام، تلفن یا شناسه" />
@@ -66,10 +85,18 @@ export default function LeadsPage() {
             </button>
           ))}
         </div>
+        <div className="chips column-toggles" style={{ marginTop: 10 }}>
+          {columns.map(([key, label]) => (
+            <button key={key} className={`chip ${hidden.includes(key) ? "" : "on"}`} onClick={() => setHidden((prev) => prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key])}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
+      {loading ? <SkeletonBlock rows={5} /> : null}
       <div className="lead-cards">
-        {filtered.map((lead) => (
-          <Link key={lead.id} href={`/leads/${lead.id}`} className="card">
+        {paged.slice.map((lead) => (
+          <button key={lead.id} className="card" onClick={() => setPreview(lead)} style={{ textAlign: "right" }}>
             <strong>{lead.full_name}</strong> {lead.is_sample ? <span className="sample">نمونه</span> : null}
             <div className="muted">
               {toFaDigits(lead.code)} · {labelOf(STAGES, lead.stage)} · {labelOf(SOURCES, lead.source)}
@@ -77,41 +104,62 @@ export default function LeadsPage() {
             <div className="muted">
               {labelOf(SERVICES, lead.service)} {lead.country ? `· ${labelOf(COUNTRIES, lead.country)}` : ""}
             </div>
-          </Link>
+          </button>
         ))}
       </div>
-      <div className="card table-wrap leads-table">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>شناسه</th>
-              <th>نام</th>
-              <th>منبع</th>
-              <th>خدمت</th>
-              <th>مرحله</th>
-              <th>امتیاز</th>
-              <th>ثبت</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((lead) => (
-              <tr key={lead.id}>
-                <td>{toFaDigits(lead.code)}</td>
-                <td>
-                  <Link href={`/leads/${lead.id}`}>{lead.full_name}</Link> {lead.is_sample ? <span className="sample">نمونه</span> : null}
-                </td>
-                <td>{labelOf(SOURCES, lead.source)}</td>
-                <td>
-                  {labelOf(SERVICES, lead.service)} {lead.country ? `· ${labelOf(COUNTRIES, lead.country)}` : ""}
-                </td>
-                <td>{labelOf(STAGES, lead.stage)}</td>
-                <td>{lead.score == null ? "—" : toFaDigits(lead.score)}</td>
-                <td>{formatJalali(lead.created_at)}</td>
+      {!loading ? (
+        <TableFrame total={paged.total} page={paged.page} pageSize={paged.pageSize} onPage={paged.setPage} empty={filtered.length === 0}>
+          <table className="table">
+            <thead>
+              <tr>
+                {hidden.includes("code") ? null : <th>شناسه</th>}
+                {hidden.includes("name") ? null : <th>نام</th>}
+                {hidden.includes("source") ? null : <th>منبع</th>}
+                {hidden.includes("service") ? null : <th>خدمت</th>}
+                {hidden.includes("stage") ? null : <th>مرحله</th>}
+                {hidden.includes("score") ? null : <th>امتیاز</th>}
+                {hidden.includes("created") ? null : <th>ثبت</th>}
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {paged.slice.map((lead) => (
+                <tr key={lead.id} onClick={() => setPreview(lead)} style={{ cursor: "pointer" }}>
+                  {hidden.includes("code") ? null : <td>{toFaDigits(lead.code)}</td>}
+                  {hidden.includes("name") ? null : (
+                    <td>
+                      <Link href={`/leads/${lead.id}`} onClick={(event) => event.stopPropagation()}>{lead.full_name}</Link> {lead.is_sample ? <span className="sample">نمونه</span> : null}
+                    </td>
+                  )}
+                  {hidden.includes("source") ? null : <td>{labelOf(SOURCES, lead.source)}</td>}
+                  {hidden.includes("service") ? null : (
+                    <td>
+                      {labelOf(SERVICES, lead.service)} {lead.country ? `· ${labelOf(COUNTRIES, lead.country)}` : ""}
+                    </td>
+                  )}
+                  {hidden.includes("stage") ? null : <td><StatusPill tone={heatTone(lead.heat)}>{labelOf(STAGES, lead.stage)}</StatusPill></td>}
+                  {hidden.includes("score") ? null : <td>{lead.score == null ? "—" : toFaDigits(lead.score)}</td>}
+                  {hidden.includes("created") ? null : <td>{formatJalali(lead.created_at)}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableFrame>
+      ) : null}
+      {preview ? (
+        <Drawer title={preview.full_name} onClose={() => setPreview(null)}>
+          <div className="grid">
+            {preview.is_sample ? <span className="sample">نمونه</span> : null}
+            <div>شناسه: {toFaDigits(preview.code)}</div>
+            <div>مرحله: {labelOf(STAGES, preview.stage)}</div>
+            <div>منبع: {labelOf(SOURCES, preview.source)}</div>
+            <div>خدمت: {labelOf(SERVICES, preview.service)}</div>
+            <div>کشور: {labelOf(COUNTRIES, preview.country)}</div>
+            <div>تلفن: {preview.phone ? toFaDigits(preview.phone) : "—"}</div>
+            <div>اقدام بعدی: {preview.next_action ?? "—"}</div>
+            <Link className="btn" href={`/leads/${preview.id}`}>باز کردن پرونده کامل</Link>
+          </div>
+        </Drawer>
+      ) : null}
     </div>
   );
 }

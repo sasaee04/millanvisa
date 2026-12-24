@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { faWord, formatJalaliMonth, fromFaDigits, toFaDigits } from "@/lib/format";
 import { toGregorian } from "jalaali-js";
+import { JalaliDatePicker } from "@/components/ui";
 
 type Report = {
   sla: number;
@@ -56,8 +57,8 @@ export default function AdminReportsPage() {
         </div>
       </div>
       <div className="card action-bar">
-        <label className="field">از تاریخ شمسی<input placeholder="۱۴۰۵/۰۱/۰۱" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-        <label className="field">تا تاریخ شمسی<input placeholder="۱۴۰۵/۱۲/۲۹" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+        <label className="field">از تاریخ شمسی<JalaliDatePicker value={from} onChange={setFrom} /></label>
+        <label className="field">تا تاریخ شمسی<JalaliDatePicker value={to} onChange={setTo} placeholder="۱۴۰۵/۱۲/۲۹" /></label>
         <button className="btn secondary" onClick={() => load().catch((err) => setError(err.message))}>اعمال بازه</button>
       </div>
       <div className="chips">

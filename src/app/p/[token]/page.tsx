@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { faWord } from "@/lib/format";
 import { STAGES, labelOf } from "@/lib/catalog";
+import { PublicShell, SkeletonBlock, StatusPill } from "@/components/ui";
 
 export default function PortalPage() {
   const params = useParams<{ token: string }>();
@@ -22,18 +23,22 @@ export default function PortalPage() {
   useEffect(() => {
     api<NonNullable<typeof data>>(`/api/portal/${params.token}`).then(setData).catch((err) => setError(err.message));
   }, [params.token]);
-  if (error) return <div className="banner">{error}</div>;
-  if (!data) return <p className="muted">در حال بارگذاری صفحه متقاضی...</p>;
+  if (error) return <div className="banner" style={{ margin: 24 }}>{error}</div>;
+  if (!data) return <div style={{ padding: 24 }}><SkeletonBlock rows={4} /></div>;
   return (
-    <div className="grid" style={{ maxWidth: 760, margin: "0 auto" }}>
-      <div className="card">
-        <h1>صفحه متقاضی میلان ویزا</h1>
-        <p>{data.lead?.full_name}</p>
-        <p className="muted">{data.case?.title} · {data.case?.status_note}</p>
-      </div>
+    <PublicShell
+      kicker="میلان ویزا · پرتال متقاضی"
+      title={data.lead?.full_name ? `سلام ${data.lead.full_name}` : "صفحه متقاضی میلان ویزا"}
+      description={data.case?.title ? `${data.case.title}${data.case.status_note ? ` · ${data.case.status_note}` : ""}` : "وضعیت پرونده، مدارک و پرداخت در همین صفحه است."}
+    >
       <div className="card">
         <h3>چک‌لیست مدارک</h3>
-        {data.checklist.length ? data.checklist.map((row) => <div key={row.id}>{row.person_label} · {row.item_label} · {faWord(row.status)}</div>) : <p className="muted">موردی در چک‌لیست نیست.</p>}
+        {data.checklist.length ? data.checklist.map((row) => (
+          <div key={row.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "6px 0", borderBottom: "1px solid var(--line)" }}>
+            <span>{row.person_label} · {row.item_label}</span>
+            <StatusPill tone={row.status === "done" || row.status === "complete" ? "ok" : "warn"}>{faWord(row.status)}</StatusPill>
+          </div>
+        )) : <p className="muted">موردی در چک‌لیست نیست.</p>}
         <h3>مدارک بارگذاری‌شده</h3>
         {(data.documents ?? []).length ? (data.documents ?? []).map((row) => <div key={row.id}>{row.filename}</div>) : <p className="muted">هنوز مدرکی بارگذاری نشده است.</p>}
         <label className="btn secondary" style={{ marginTop: 8 }}>
@@ -85,6 +90,6 @@ export default function PortalPage() {
           <button className="btn" style={{ marginTop: 8 }} onClick={async () => { await api(`/api/portal/${params.token}`, { method: "POST", body: JSON.stringify({ signer_name: name }) }); const next = await api<NonNullable<typeof data>>(`/api/portal/${params.token}`); setData(next); }}>پذیرش قرارداد</button>
         </div>
       ) : null}
-    </div>
+    </PublicShell>
   );
 }

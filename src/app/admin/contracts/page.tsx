@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { faWord, formatJalali, fromFaDigits, toFaDigits } from "@/lib/format";
 import { toGregorian } from "jalaali-js";
+import { JalaliDatePicker } from "@/components/ui";
 
 type Due = { id: string; title: string; kind: string; due_at: string; status: string; full_name: string | null; is_sample: boolean; reminder_queued: boolean };
 
@@ -48,7 +49,7 @@ export default function AdminContractsPage() {
           <option value="residency">تمدید اقامت</option>
         </select>
         <input placeholder="عنوان" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-        <input placeholder="۱۴۰۵/۱۱/۱۵" value={form.dueAt} onChange={(e) => setForm({ ...form, dueAt: e.target.value })} />
+        <JalaliDatePicker value={form.dueAt} onChange={(dueAt) => setForm({ ...form, dueAt })} placeholder="۱۴۰۵/۱۱/۱۵" />
         <button className="btn secondary" onClick={async () => {
           const parts = fromFaDigits(form.dueAt).split(/[/-]/).map(Number);
           if (parts.length !== 3 || parts.some((item) => !item)) { setError("تاریخ سررسید را شمسی وارد کنید، مثل ۱۴۰۵/۱۱/۱۵"); return; }

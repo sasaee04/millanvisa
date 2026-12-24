@@ -25,10 +25,19 @@ import {
   Workflow,
   ClipboardCheck,
   ShieldCheck,
+  Search,
+  Bell,
+  PanelRightClose,
+  PanelRightOpen,
+  Menu,
+  Wallet,
+  ListTodo,
+  Contact,
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { COUNTRIES, SERVICES, SOURCES, countriesForService, labelOf } from "@/lib/catalog";
 import { toFaDigits } from "@/lib/format";
+import { Avatar } from "@/components/ui";
 
 const FIELD_LABELS: Record<string, string> = {
   full_name: "نام",
@@ -59,11 +68,11 @@ function displayField(key: string, value: unknown) {
 
 const NAV = [
   { href: "/", label: "داشبورد", icon: LayoutDashboard, group: "" },
-  { href: "/contacts", label: "مخاطبان", icon: Users, group: "CRM" },
+  { href: "/contacts", label: "مخاطبان", icon: Contact, group: "CRM" },
   { href: "/leads", label: "سرنخ‌ها", icon: Users, group: "CRM" },
   { href: "/pipeline", label: "قیف فروش / کانبان ۱۰ مرحله‌ای", icon: Kanban, group: "CRM" },
   { href: "/cases", label: "پرونده‌ها", icon: FolderOpen, group: "CRM" },
-  { href: "/today", label: "وظایف / کار امروز", icon: Users, group: "CRM" },
+  { href: "/today", label: "وظایف / کار امروز", icon: ListTodo, group: "CRM" },
   { href: "/tasks", label: "فهرست وظایف", icon: FolderOpen, group: "CRM" },
   { href: "/processes", label: "فرایند سرنخ تا مشتری", icon: Workflow, group: "فرایندها" },
   { href: "/cartable", label: "کارتابل", icon: ClipboardCheck, group: "فرایندها" },
@@ -72,17 +81,17 @@ const NAV = [
   { href: "/automation", label: "اتوماسیون / قوانین", icon: Settings, group: "فرایندها" },
   { href: "/booking", label: "رزرو مشاوره", icon: CalendarDays, group: "فرایندها" },
   { href: "/portals", label: "پرتال", icon: BookOpen, group: "فرایندها" },
-  { href: "/inbox", label: "صندوق پیام", icon: Inbox, group: "" },
-  { href: "/documents", label: "مدارک", icon: FileSearch, group: "" },
-  { href: "/finance", label: "مالی", icon: FileSearch, group: "" },
-  { href: "/kb", label: "دانش ویزا", icon: BookOpen, group: "" },
-  { href: "/reports", label: "گزارش‌ها", icon: BarChart3, group: "" },
-  { href: "/audit", label: "تغییرات", icon: ScrollText, group: "" },
-  { href: "/intake", label: "جذب سرنخ", icon: ClipboardPaste, group: "" },
-  { href: "/marketing", label: "بازاریابی", icon: Megaphone, group: "" },
-  { href: "/seo", label: "سئو", icon: FileSearch, group: "" },
-  { href: "/privacy", label: "حریم خصوصی", icon: Shield, group: "" },
-  { href: "/settings", label: "تنظیمات", icon: Settings, group: "" },
+  { href: "/inbox", label: "صندوق پیام", icon: Inbox, group: "عملیات" },
+  { href: "/documents", label: "مدارک", icon: FileSearch, group: "عملیات" },
+  { href: "/finance", label: "مالی", icon: Wallet, group: "عملیات" },
+  { href: "/kb", label: "دانش ویزا", icon: BookOpen, group: "عملیات" },
+  { href: "/reports", label: "گزارش‌ها", icon: BarChart3, group: "عملیات" },
+  { href: "/audit", label: "تغییرات", icon: ScrollText, group: "عملیات" },
+  { href: "/intake", label: "جذب سرنخ", icon: ClipboardPaste, group: "رشد" },
+  { href: "/marketing", label: "بازاریابی", icon: Megaphone, group: "رشد" },
+  { href: "/seo", label: "سئو", icon: FileSearch, group: "رشد" },
+  { href: "/privacy", label: "حریم خصوصی", icon: Shield, group: "سامانه" },
+  { href: "/settings", label: "تنظیمات", icon: Settings, group: "سامانه" },
   { href: "/admin", label: "نمای کلی مدیریت", icon: ShieldCheck, group: "پنل مدیریت" },
   { href: "/admin/users", label: "کاربران", icon: Users, group: "پنل مدیریت" },
   { href: "/admin/roles", label: "نقش‌ها و دسترسی‌ها", icon: Shield, group: "پنل مدیریت" },
@@ -110,6 +119,45 @@ const ROLE_NAV: Record<string, string[]> = {
   viewer: ["/", "/privacy"],
 };
 
+function isActive(pathname: string, href: string) {
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function NavList({
+  nav,
+  pathname,
+  pendingApprovals,
+  roleReady,
+  roleError,
+}: {
+  nav: typeof NAV;
+  pathname: string;
+  pendingApprovals: number;
+  roleReady: boolean;
+  roleError: string;
+}) {
+  return (
+    <nav className="nav" aria-label="منوی اصلی">
+      {!roleReady ? <div className="nav-group">{roleError || "در حال خواندن نقش..."}</div> : null}
+      {nav.map((item, index) => {
+        const Icon = item.icon;
+        const active = isActive(pathname, item.href);
+        const showGroup = Boolean(item.group) && item.group !== nav[index - 1]?.group;
+        return (
+          <div key={item.href}>
+            {showGroup ? <div className="nav-group">{item.group}</div> : null}
+            <Link href={item.href} className={active ? "active" : ""} aria-current={active ? "page" : undefined} title={item.label}>
+              <Icon size={18} />
+              <span className="nav-label">{item.label}</span>
+              {item.href === "/approvals" && pendingApprovals ? <span className="sample nav-badge">{toFaDigits(pendingApprovals)}</span> : null}
+            </Link>
+          </div>
+        );
+      })}
+    </nav>
+  );
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -119,12 +167,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [paste, setPaste] = useState(false);
   const [roleError, setRoleError] = useState("");
   const [pendingApprovals, setPendingApprovals] = useState(0);
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem("mv-theme");
     const preferDark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
     setDark(preferDark);
     document.documentElement.classList.toggle("dark", preferDark);
+    setCollapsed(localStorage.getItem("mv-sidebar") === "collapsed");
     const loadMe = () => {
       api<Me>(`/api/me?fresh=${Date.now()}`).then((data) => {
         setMe(data);
@@ -159,10 +212,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    setMobileOpen(false);
+    setCreateOpen(false);
+    setNotesOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "/" && !(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLTextAreaElement)) {
         event.preventDefault();
-        window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }));
+        window.dispatchEvent(new Event("mv-open-palette"));
       }
     };
     window.addEventListener("keydown", onKey);
@@ -176,6 +235,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const allowed = roleReady ? (me?.staff.menus?.length ? me.staff.menus : (ROLE_NAV[me?.staff.role ?? "viewer"] ?? ROLE_NAV.viewer)) : [];
   const nav = NAV.filter((item) => allowed.includes(item.href) || (item.href === "/admin" && me?.staff.adminPanel));
   const pathAllowed = !roleReady || allowed.some((href) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`))) || (Boolean(me?.staff.adminPanel) && pathname.startsWith("/admin"));
+  const current = NAV.find((item) => isActive(pathname, item.href));
+  const canWrite = Boolean(me?.staff.role && me.staff.role !== "viewer");
+  const bottom = [
+    { href: "/", label: "خانه", icon: LayoutDashboard },
+    { href: "/leads", label: "سرنخ", icon: Users },
+    { href: "/pipeline", label: "قیف", icon: Kanban },
+    { href: "/today", label: "امروز", icon: ListTodo },
+  ].filter((item) => nav.some((entry) => entry.href === item.href) || item.href === "/");
 
   function toggleTheme() {
     const next = !dark;
@@ -184,16 +251,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     localStorage.setItem("mv-theme", next ? "dark" : "light");
   }
 
+  function toggleCollapsed() {
+    const next = !collapsed;
+    setCollapsed(next);
+    localStorage.setItem("mv-sidebar", next ? "collapsed" : "open");
+  }
+
+  const userCard = (
+    <div className="user-card">
+      <Avatar name={me?.staff.name ?? "کارشناس"} />
+      <div className="user-card-meta">
+        <strong>{me?.staff.name ?? "کارشناس"}</strong>
+        <div>{me?.staff.email ?? ""}</div>
+        <span className="role-badge">{me?.staff.roleLabel ?? "در حال خواندن"}</span>
+      </div>
+    </div>
+  );
+
   return (
     <>
-      <div className="mobile-nav">
-        {nav.map((item) => (
-          <Link key={item.href} href={item.href} className={`chip ${pathname === item.href ? "on" : ""}`}>
-            {item.label}{item.href === "/approvals" && pendingApprovals ? ` (${toFaDigits(pendingApprovals)})` : ""}
-          </Link>
-        ))}
-      </div>
-      <div className="app-shell">
+      <a className="skip-link" href="#main">پرش به محتوا</a>
+      <div className={`app-shell ${collapsed ? "collapsed" : ""}`}>
         <aside className="sidebar">
           <div className="brand">
             <img src="/logo.png" alt="میلان ویزا" />
@@ -202,75 +280,109 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <span>میز کار کارشناسان</span>
             </div>
           </div>
-          <nav className="nav">
-            {!roleReady ? <div className="nav-group">{roleError || "در حال خواندن نقش..."}</div> : null}
-            {nav.map((item, index) => {
-              const Icon = item.icon;
-              const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
-              const showGroup = Boolean(item.group) && item.group !== nav[index - 1]?.group;
-              return (
-                <div key={item.href}>
-                  {showGroup ? <div className="nav-group">{item.group}</div> : null}
-                  <Link href={item.href} className={active ? "active" : ""}>
-                    <Icon size={18} />
-                    {item.label}
-                    {item.href === "/approvals" && pendingApprovals ? <span className="sample nav-badge">{toFaDigits(pendingApprovals)}</span> : null}
-                  </Link>
-                </div>
-              );
-            })}
-          </nav>
-          <div style={{ marginTop: "auto", display: "grid", gap: 8 }}>
-            {me?.staff.role && me.staff.role !== "viewer" ? <>
-            <button className="btn" onClick={() => setQuick(true)}>
-              <Plus size={16} /> سرنخ سریع
-            </button>
-            <button
-              className="btn secondary"
-              onClick={() => setPaste(true)}
-              style={{ color: "#f8efe6", borderColor: "rgba(255,255,255,.2)" }}
-            >
-              <ClipboardPaste size={16} /> چسباندن پیام
-            </button>
-            </> : null}
-            <button
-              className="btn secondary"
-              onClick={toggleTheme}
-              style={{ color: "#f8efe6", borderColor: "rgba(255,255,255,.2)" }}
-            >
-              {dark ? <Sun size={16} /> : <Moon size={16} />}
-              {dark ? "حالت روشن" : "حالت تیره"}
-            </button>
-            <div style={{ color: "#e4cfc0", fontSize: 12, padding: "0 8px" }}>
-              {me?.staff.name ?? "کارشناس"} · نقش فعلی: {me?.staff.roleLabel ?? "در حال خواندن"} · Ctrl+K
-            </div>
-          </div>
+          <NavList nav={nav} pathname={pathname} pendingApprovals={pendingApprovals} roleReady={roleReady} roleError={roleError} />
+          <button className="btn secondary" onClick={toggleCollapsed} aria-label={collapsed ? "باز کردن نوار کناری" : "جمع کردن نوار کناری"} style={{ color: "var(--sidebar-ink)", borderColor: "rgba(255,255,255,.16)" }}>
+            {collapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
+            <span className="collapse-label">{collapsed ? "باز کردن" : "جمع کردن"}</span>
+          </button>
+          {userCard}
         </aside>
-        <main className="main fade-in">
-          {me?.gemini.missingMessage ? <div className="banner">{me.gemini.missingMessage}</div> : null}
-          {!pathAllowed ? (
-            <div className="card">
-              <h1>این بخش برای نقش {me?.staff.roleLabel} باز نیست</h1>
-              <p className="muted">از منو به بخش‌های مجاز بروید.</p>
-              <button className="btn" onClick={() => router.push("/")}>بازگشت به داشبورد</button>
+        <div className="workspace">
+          <header className="top-chrome">
+            <button className="icon-btn mobile-only" onClick={() => setMobileOpen(true)} aria-label="باز کردن منو">
+              <Menu size={18} />
+            </button>
+            <nav className="crumbs" aria-label="مسیر صفحه">
+              <Link href="/">خانه</Link>
+              {current && current.href !== "/" ? (
+                <>
+                  <span>/</span>
+                  {current.group ? <><span>{current.group}</span><span>/</span></> : null}
+                  <strong>{current.label}</strong>
+                </>
+              ) : <strong>داشبورد</strong>}
+            </nav>
+            <button className="top-search" onClick={() => window.dispatchEvent(new Event("mv-open-palette"))} aria-label="جستجوی سراسری">
+              <Search size={16} />
+              <span className="label">جستجو در سرنخ، پرونده و صفحه‌ها</span>
+              <kbd>Ctrl+K</kbd>
+            </button>
+            {canWrite ? (
+              <div className="rel">
+                <button className="btn" onClick={() => setCreateOpen((value) => !value)} aria-expanded={createOpen} aria-haspopup="menu">
+                  <Plus size={16} /> <span className="create-label">ایجاد سریع</span>
+                </button>
+                {createOpen ? (
+                  <div className="menu-pop" role="menu">
+                    <button role="menuitem" onClick={() => { setCreateOpen(false); setQuick(true); }}><Plus size={16} /> سرنخ سریع</button>
+                    <button role="menuitem" onClick={() => { setCreateOpen(false); setPaste(true); }}><ClipboardPaste size={16} /> چسباندن پیام</button>
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+            <div className="rel">
+              <button className="icon-btn" onClick={() => setNotesOpen((value) => !value)} aria-label="اعلان‌ها">
+                <Bell size={18} />
+                {pendingApprovals ? <span className="dot">{toFaDigits(pendingApprovals)}</span> : null}
+              </button>
+              {notesOpen ? (
+                <div className="menu-pop">
+                  <strong style={{ padding: "6px 10px" }}>اعلان‌ها</strong>
+                  {pendingApprovals ? <Link href="/approvals">{toFaDigits(pendingApprovals)} مورد در صف تأیید</Link> : <span className="muted" style={{ padding: "6px 10px" }}>اعلان تازه‌ای نیست.</span>}
+                  <Link href="/today">کار امروز</Link>
+                </div>
+              ) : null}
             </div>
-          ) : null}
-          <div className="quick-actions" style={{ gap: 8, justifyContent: "flex-end", marginBottom: 8 }}>
-            {me?.staff.role && me.staff.role !== "viewer" ? <>
-            <button className="btn" onClick={() => setQuick(true)}>
-              <Plus size={16} /> سرنخ
+            <button className="icon-btn" onClick={toggleTheme} aria-label={dark ? "حالت روشن" : "حالت تیره"}>
+              {dark ? <Sun size={18} /> : <Moon size={18} />}
             </button>
-            <button className="btn secondary" onClick={() => setPaste(true)}>
-              <ClipboardPaste size={16} /> چسباندن
-            </button>
-            </> : null}
-            <button className="btn secondary" onClick={toggleTheme}>
-              {dark ? <Sun size={16} /> : <Moon size={16} />}
-            </button>
-          </div>
-          {pathAllowed ? children : null}
-        </main>
+          </header>
+          <main className="main page-enter" id="main">
+            {me?.gemini.missingMessage ? <div className="banner">{me.gemini.missingMessage}</div> : null}
+            {!pathAllowed ? (
+              <div className="card">
+                <h1>این بخش برای نقش {me?.staff.roleLabel} باز نیست</h1>
+                <p className="muted">از منو به بخش‌های مجاز بروید.</p>
+                <button className="btn" onClick={() => router.push("/")}>بازگشت به داشبورد</button>
+              </div>
+            ) : null}
+            {pathAllowed ? children : null}
+          </main>
+        </div>
       </div>
+      {mobileOpen ? (
+        <>
+          <div className="drawer-back" onClick={() => setMobileOpen(false)} />
+          <aside className="mobile-drawer" aria-label="منوی موبایل">
+            <div className="brand">
+              <img src="/logo.png" alt="میلان ویزا" />
+              <div>
+                <strong>میلان ویزا</strong>
+                <span>میز کار کارشناسان</span>
+              </div>
+            </div>
+            <NavList nav={nav} pathname={pathname} pendingApprovals={pendingApprovals} roleReady={roleReady} roleError={roleError} />
+            {userCard}
+            <button className="btn secondary" style={{ marginTop: 12, color: "var(--sidebar-ink)", borderColor: "rgba(255,255,255,.16)" }} onClick={() => setMobileOpen(false)}>بستن منو</button>
+          </aside>
+        </>
+      ) : null}
+      <nav className="bottom-nav" aria-label="ناوبری پایین">
+        {bottom.map((item) => {
+          const Icon = item.icon;
+          const active = isActive(pathname, item.href);
+          return (
+            <Link key={item.href} href={item.href} className={active ? "active" : ""}>
+              <Icon size={18} />
+              {item.label}
+            </Link>
+          );
+        })}
+        <button className={mobileOpen ? "active" : ""} onClick={() => setMobileOpen(true)}>
+          <Menu size={18} />
+          بیشتر
+        </button>
+      </nav>
       {quick ? (
         <QuickAdd
           onClose={() => setQuick(false)}
@@ -355,7 +467,7 @@ function QuickAdd({ onClose, onCreated }: { onClose: () => void; onCreated: (id:
 
   return (
     <div className="modal-back" onClick={onClose} onKeyDown={(e) => e.key === "Escape" && onClose()} role="presentation">
-      <div className="card modal" onClick={(e) => e.stopPropagation()}>
+      <div className="card modal" role="dialog" aria-modal="true" aria-label="ثبت سریع سرنخ" onClick={(e) => e.stopPropagation()}>
         <h2 style={{ marginTop: 0 }}>ثبت سریع سرنخ</h2>
         <p className="muted">فقط نام کافی است. بقیه با پیش‌فرض‌های هوشمند پر می‌شود.</p>
         <div className="grid" style={{ gridTemplateColumns: "1fr 1fr" }}>
@@ -403,8 +515,8 @@ function QuickAdd({ onClose, onCreated }: { onClose: () => void; onCreated: (id:
             </div>
           </>
         ) : null}
-        {error ? <p style={{ color: "var(--hot)" }}>{error}</p> : null}
-        <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+        {error ? <p className="field-error">{error}</p> : null}
+        <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
           <button className="btn" disabled={busy || !fullName.trim()} onClick={submit}>
             ثبت سرنخ
           </button>
@@ -473,11 +585,11 @@ function PasteParse({ onClose, onCreated }: { onClose: () => void; onCreated: (i
 
   return (
     <div className="modal-back" onClick={onClose} onKeyDown={(e) => e.key === "Escape" && onClose()} role="presentation">
-      <div className="card modal" onClick={(e) => e.stopPropagation()}>
+      <div className="card modal" role="dialog" aria-modal="true" aria-label="چسباندن پیام" onClick={(e) => e.stopPropagation()}>
         <h2 style={{ marginTop: 0 }}>چسباندن پیام و استخراج سرنخ</h2>
         <p className="muted">متن واتس‌اپ، فرم سایت یا ایمیل را بچسبانید تا فیلدها پر شوند.</p>
         <textarea rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder="سلام، من و همسرم می‌خوایم با تمکن مالی بریم اسپانیا..." />
-        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+        <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
           <button className="btn" disabled={busy || !text.trim()} onClick={parse}>
             استخراج فیلدها
           </button>
@@ -499,7 +611,7 @@ function PasteParse({ onClose, onCreated }: { onClose: () => void; onCreated: (i
             </button>
           </div>
         ) : null}
-        {error ? <p style={{ color: "var(--hot)" }}>{error}</p> : null}
+        {error ? <p className="field-error">{error}</p> : null}
         <button className="btn secondary" style={{ marginTop: 12 }} onClick={onClose}>
           بستن
         </button>

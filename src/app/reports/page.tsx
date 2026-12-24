@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { STAGES, SOURCES, labelOf } from "@/lib/catalog";
 import { formatEuro, formatJalaliLong, toFaDigits } from "@/lib/format";
+import { Funnel, PageHeader, SkeletonBlock, StatCard } from "@/components/ui";
 
 type Report = {
   funnel: { stage: string; count: number; rate: number; conversion: number }[];
@@ -20,28 +21,29 @@ export default function ReportsPage() {
   const [error, setError] = useState("");
   useEffect(() => { api<Report>("/api/reports").then(setData).catch((err) => setError(err.message)); }, []);
   if (error) return <div className="banner">{error}</div>;
-  if (!data) return <p className="muted">در حال ساخت گزارش مدیریتی...</p>;
+  if (!data) return <SkeletonBlock rows={5} />;
   return (
     <div className="grid">
-      <div className="topbar">
-        <div>
-          <h1>گزارش مدیریتی</h1>
-          <p className="muted">قیف، منبع، مشاور، کوهورت، پیش‌بینی وزن‌دار، سن مطالبات و بازگشت بازاریابی.</p>
-        </div>
-        <div className="action-bar">
-          <a className="btn secondary" href="/api/reports?format=excel">خروجی اکسل</a>
-          <button className="btn" onClick={() => window.print()}>چاپ / PDF</button>
-        </div>
-      </div>
+      <PageHeader
+        title="گزارش مدیریتی"
+        description="قیف، منبع، مشاور، کوهورت، پیش‌بینی وزن‌دار، سن مطالبات و بازگشت بازاریابی."
+        actions={
+          <>
+            <a className="btn secondary" href="/api/reports?format=excel">خروجی اکسل</a>
+            <button className="btn" onClick={() => window.print()}>چاپ / PDF</button>
+          </>
+        }
+      />
       <div className="grid kpis">
-        <div className="card"><div className="muted">پیش‌بینی درآمد قیف</div><strong>{formatEuro(data.forecast)}</strong></div>
-        <div className="card"><div className="muted">مطالبات جاری</div><strong>{formatEuro(data.aging.current)}</strong></div>
-        <div className="card"><div className="muted">معوق تا ۳۰ روز</div><strong>{formatEuro(data.aging.d30)}</strong></div>
-        <div className="card"><div className="muted">معوق ۹۰+</div><strong>{formatEuro(data.aging.d90)}</strong></div>
+        <StatCard label="پیش‌بینی درآمد قیف" value={formatEuro(data.forecast)} />
+        <StatCard label="مطالبات جاری" value={formatEuro(data.aging.current)} />
+        <StatCard label="معوق تا ۳۰ روز" value={formatEuro(data.aging.d30)} />
+        <StatCard label="معوق ۹۰+" value={formatEuro(data.aging.d90)} />
       </div>
       <div className="card">
         <h3>قیف مراحل</h3>
-        {data.funnel.map((row) => <div key={row.stage}>{labelOf(STAGES, row.stage)} · {toFaDigits(row.count)} · سهم {toFaDigits(row.rate)}٪ · تبدیل از مرحله قبل {toFaDigits(row.conversion)}٪</div>)}
+        <Funnel rows={data.funnel.map((row) => ({ label: labelOf(STAGES, row.stage), count: row.count }))} />
+        {data.funnel.map((row) => <div key={row.stage} className="muted">{labelOf(STAGES, row.stage)} · سهم {toFaDigits(row.rate)}٪ · تبدیل از مرحله قبل {toFaDigits(row.conversion)}٪</div>)}
       </div>
       <div className="grid charts">
         <div className="card">

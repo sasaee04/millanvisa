@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client";
+import { PublicShell, StatusPill } from "@/components/ui";
 
 export default function TrackPage() {
   const [code, setCode] = useState("");
@@ -19,10 +20,17 @@ export default function TrackPage() {
   }
 
   return (
-    <div className="grid" style={{ maxWidth: 640, margin: "24px auto" }}>
+    <PublicShell
+      kicker="میلان ویزا · پیگیری"
+      title="پیگیری درخواست"
+      description="فقط نام کوچک و مرحله نمایش داده می‌شود. کد رهگیری را همان‌طور که دریافت کرده‌اید وارد کنید."
+    >
+      <div className="public-steps">
+        <div className="card"><strong>۱. ثبت درخواست</strong><div className="muted">کد رهگیری پس از پذیرش صادر می‌شود</div></div>
+        <div className="card"><strong>۲. بررسی کارشناس</strong><div className="muted">مرحله پرونده به‌روز می‌شود</div></div>
+        <div className="card"><strong>۳. پیگیری امن</strong><div className="muted">اطلاعات حساس در این صفحه نیست</div></div>
+      </div>
       <div className="card">
-        <h1>پیگیری درخواست</h1>
-        <p className="muted">فقط نام کوچک و مرحله نمایش داده می‌شود.</p>
         <label className="field">
           کد رهگیری
           <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="REQ-1405-0001" />
@@ -31,14 +39,14 @@ export default function TrackPage() {
       </div>
       {error ? <div className="banner">{error}</div> : null}
       {result ? (
-        <div className="card">
+        <div className="card grid">
           <strong>{result.first_name}</strong>
           <p>خدمت: {result.service ?? "—"}</p>
-          <p>مرحله: {result.stage}</p>
+          <p>مرحله: <StatusPill>{result.stage}</StatusPill></p>
           <p>وضعیت: {result.status}</p>
           <p className="muted">{result.tracking_code}</p>
         </div>
       ) : null}
-    </div>
+    </PublicShell>
   );
 }
