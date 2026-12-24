@@ -31,6 +31,14 @@ export type Lead = {
   created_at: string;
   updated_at: string;
   stage_entered_at: string;
+  assignee_id?: string | null;
+  tags?: string | null;
+  utm_source?: string | null;
+  utm_medium?: string | null;
+  utm_campaign?: string | null;
+  utm_content?: string | null;
+  last_touch_at?: string | null;
+  sla_due_at?: string | null;
 };
 
 export type CaseRecord = {
@@ -88,6 +96,8 @@ export type Activity = {
   actor: string | null;
   kind: string;
   summary: string;
+  channel?: string | null;
+  direction?: string | null;
   created_at: string;
 };
 

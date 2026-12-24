@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { AiPanel } from "@/components/AiPanel";
 import { api } from "@/lib/client";
 import { COUNTRIES, HEATS, LEAD_SKILLS, OWNERS, SERVICES, SOURCES, STAGES, countriesForService, labelOf } from "@/lib/catalog";
-import { formatJalali, localizeStageWords, toFaDigits, waLink } from "@/lib/format";
+import { faWord, formatJalali, localizeStageWords, toFaDigits, waLink } from "@/lib/format";
 import type { Activity, CaseRecord, Lead } from "@/lib/types";
 
 export default function LeadDetailPage() {
@@ -16,12 +16,17 @@ export default function LeadDetailPage() {
   const [relatedCase, setRelatedCase] = useState<CaseRecord | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [note, setNote] = useState("");
+  const [channel, setChannel] = useState("call");
+  const [staff, setStaff] = useState<{ id: string; full_name: string }[]>([]);
 
   async function load() {
     const data = await api<{ lead: Lead; activities: Activity[]; relatedCase: CaseRecord | null }>(`/api/leads/${params.id}`);
     setLead(data.lead);
     setActivities(data.activities);
     setRelatedCase(data.relatedCase);
+    const crm = await api<{ staff: { id: string; full_name: string }[] }>("/api/os?view=crm");
+    setStaff(crm.staff);
   }
 
   useEffect(() => {
@@ -158,6 +163,22 @@ export default function LeadDetailPage() {
               ))}
             </div>
           </div>
+          <div>
+            <div className="muted">تخصیص کارشناس</div>
+            <div className="chips">
+              {staff.map((person) => (
+                <button key={person.id} className={`chip ${lead.assignee_id === person.id ? "on" : ""}`} onClick={() => patch({ assignee_id: person.id, owner_name: person.full_name })}>
+                  {person.full_name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="field">
+            برچسب‌ها
+            <input defaultValue={lead.tags ?? ""} onBlur={(e) => patch({ tags: e.target.value })} />
+          </label>
+          <p className="muted">منبع UTM: {lead.utm_source ?? "—"} / {lead.utm_campaign ?? "—"} · SLA: {formatJalali(lead.sla_due_at, true)}</p>
+          <button className="btn secondary" onClick={async () => { await api("/api/finance", { method: "POST", body: JSON.stringify({ action: "quote_from_lead", leadId: lead.id }) }); setError(""); }}>ساخت پیشنهاد از لیست قیمت</button>
           <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <input type="checkbox" checked={lead.ai_consent} onChange={(e) => patch({ ai_consent: e.target.checked })} />
             رضایت آگاهانه متقاضی برای ارسال اطلاعات و مدارک به هوش مصنوعی ثبت شد
@@ -167,9 +188,22 @@ export default function LeadDetailPage() {
         <AiPanel skills={LEAD_SKILLS} leadId={lead.id} phone={lead.phone} consent={lead.ai_consent} />
       </div>
       <div className="card">
-        <h3>فعالیت‌ها</h3>
+        <h3>خط زمان فعالیت</h3>
+        <div className="chips">
+          {[["call", "تماس"], ["whatsapp", "واتس‌اپ"], ["sms", "پیامک"], ["email", "ایمیل"], ["note", "یادداشت"]].map(([id, label]) => (
+            <button key={id} className={`chip ${channel === id ? "on" : ""}`} onClick={() => setChannel(id)}>{label}</button>
+          ))}
+        </div>
+        <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="شرح تماس، پیام یا یادداشت" />
+        <button className="btn" style={{ marginTop: 8 }} onClick={async () => {
+          if (!note.trim()) return;
+          await api("/api/crm", { method: "POST", body: JSON.stringify({ action: "activity", leadId: lead.id, channel, summary: note, draft: channel !== "call" && channel !== "note", recipient: lead.phone }) });
+          setNote("");
+          await load();
+        }}>ثبت در خط زمان</button>
         {activities.map((item) => (
           <div key={item.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
+            <span className="muted">{faWord(item.channel ?? item.kind)} · </span>
             {localizeStageWords(item.summary)} <span className="muted">{formatJalali(item.created_at, true)}</span>
           </div>
         ))}

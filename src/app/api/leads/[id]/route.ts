@@ -38,6 +38,12 @@ const FIELDS = [
   "estimated_value_eur",
   "ai_consent",
   "lost_reason",
+  "assignee_id",
+  "tags",
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_content",
 ] as const;
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -88,11 +94,14 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const stageChanged = typeof next.stage === "string" && next.stage !== lead.stage;
     if (stageChanged) sets.push("stage_entered_at = now()");
     sets.push("updated_at = now()");
+    sets.push("last_touch_at = now()");
     if (!lead.first_response_at && (stageChanged || body.mark_responded)) {
       sets.push("first_response_at = now()");
     }
     await sql(`update leads set ${sets.join(", ")} where id = $${params.length}`, params);
     if (stageChanged) {
+      const { runAutomations } = await import("@/lib/automation");
+      await runAutomations("stage_change");
       await sql("insert into stage_history (id, lead_id, from_stage, to_stage) values ($1,$2,$3,$4)", [
         randomUUID(),
         id,

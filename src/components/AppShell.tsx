@@ -51,18 +51,33 @@ function displayField(key: string, value: unknown) {
 
 const NAV = [
   { href: "/", label: "داشبورد", icon: LayoutDashboard },
+  { href: "/today", label: "کار امروز", icon: Users },
   { href: "/pipeline", label: "قیف فروش", icon: Kanban },
   { href: "/leads", label: "سرنخ‌ها", icon: Users },
+  { href: "/contacts", label: "مخاطبان", icon: Users },
+  { href: "/tasks", label: "وظایف", icon: FolderOpen },
   { href: "/cases", label: "پرونده‌ها", icon: FolderOpen },
   { href: "/documents", label: "مدارک", icon: FileSearch },
+  { href: "/finance", label: "مالی", icon: FileSearch },
+  { href: "/automation", label: "اتوماسیون", icon: Settings },
+  { href: "/intake", label: "جذب سرنخ", icon: ClipboardPaste },
   { href: "/marketing", label: "بازاریابی", icon: Megaphone },
+  { href: "/seo", label: "سئو", icon: FileSearch },
   { href: "/privacy", label: "حریم خصوصی", icon: Shield },
   { href: "/settings", label: "تنظیمات", icon: Settings },
 ];
 
 type Me = {
-  staff: { name: string; email: string };
+  staff: { name: string; email: string; role?: string; roleLabel?: string };
   gemini: { configured: boolean; model: string; missingMessage: string | null };
+};
+
+const ROLE_NAV: Record<string, string[]> = {
+  admin: NAV.map((item) => item.href),
+  sales_manager: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/cases", "/documents", "/finance", "/automation", "/intake", "/privacy", "/settings"],
+  consultant: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/cases", "/documents", "/privacy"],
+  accountant: ["/", "/today", "/finance", "/privacy", "/settings"],
+  marketing: ["/", "/today", "/intake", "/marketing", "/seo", "/privacy", "/settings"],
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -79,7 +94,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setDark(preferDark);
     document.documentElement.classList.toggle("dark", preferDark);
     api<Me>("/api/me").then(setMe).catch(() => setMe(null));
+    api("/api/jobs", { method: "POST" }).catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "/" && !(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLTextAreaElement)) {
+        event.preventDefault();
+        window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const bare = pathname.startsWith("/p/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/");
+  if (bare) return <>{children}</>;
+
+  const allowed = ROLE_NAV[me?.staff.role ?? "admin"] ?? ROLE_NAV.admin;
+  const nav = NAV.filter((item) => allowed.includes(item.href));
+  const roleReady = Boolean(me?.staff.role);
+  const pathAllowed = !roleReady || allowed.some((href) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)));
 
   function toggleTheme() {
     const next = !dark;
@@ -91,7 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div className="mobile-nav">
-        {NAV.map((item) => (
+        {nav.map((item) => (
           <Link key={item.href} href={item.href} className={`chip ${pathname === item.href ? "on" : ""}`}>
             {item.label}
           </Link>
@@ -107,7 +142,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
           <nav className="nav">
-            {NAV.map((item) => {
+            {nav.map((item) => {
               const Icon = item.icon;
               const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
               return (
@@ -138,12 +173,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {dark ? "حالت روشن" : "حالت تیره"}
             </button>
             <div style={{ color: "#e4cfc0", fontSize: 12, padding: "0 8px" }}>
-              {me?.staff.name ?? "کارشناس"} · ورود با حساب Grok Bot
+              {me?.staff.name ?? "کارشناس"} · {me?.staff.roleLabel ?? "مدیر سیستم"} · Ctrl+K
             </div>
           </div>
         </aside>
         <main className="main fade-in">
           {me?.gemini.missingMessage ? <div className="banner">{me.gemini.missingMessage}</div> : null}
+          {!pathAllowed ? (
+            <div className="card">
+              <h1>این بخش برای نقش {me?.staff.roleLabel} باز نیست</h1>
+              <p className="muted">از منو به بخش‌های مجاز بروید.</p>
+              <button className="btn" onClick={() => router.push("/")}>بازگشت به داشبورد</button>
+            </div>
+          ) : null}
           <div className="quick-actions" style={{ gap: 8, justifyContent: "flex-end", marginBottom: 8 }}>
             <button className="btn" onClick={() => setQuick(true)}>
               <Plus size={16} /> سرنخ
@@ -155,7 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               {dark ? <Sun size={16} /> : <Moon size={16} />}
             </button>
           </div>
-          {children}
+          {pathAllowed ? children : null}
         </main>
       </div>
       {quick ? (

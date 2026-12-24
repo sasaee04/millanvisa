@@ -65,10 +65,22 @@ export async function addActivity(input: {
   kind: string;
   summary: string;
   payload?: unknown;
+  channel?: string | null;
+  direction?: string | null;
 }) {
   await sql(
-    "insert into activities (id, lead_id, case_id, actor, kind, summary, payload) values ($1,$2,$3,$4,$5,$6,$7)",
-    [randomUUID(), input.leadId ?? null, input.caseId ?? null, input.actor, input.kind, input.summary, input.payload ?? null],
+    "insert into activities (id, lead_id, case_id, actor, kind, summary, payload, channel, direction) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+    [
+      randomUUID(),
+      input.leadId ?? null,
+      input.caseId ?? null,
+      input.actor,
+      input.kind,
+      input.summary,
+      input.payload ?? null,
+      input.channel ?? null,
+      input.direction ?? null,
+    ],
   );
 }
 

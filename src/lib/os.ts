@@ -1,0 +1,196 @@
+import { randomUUID } from "node:crypto";
+import { sql, sqlOne } from "./db";
+import { addActivity, getLead, nextLeadCode } from "./queries";
+import { fallbackParse } from "./parse-fallback";
+import { normalizePhone } from "./format";
+
+export async function currentRole(email: string) {
+  const preview = await sqlOne<{ preview_role: string | null }>("select preview_role from app_settings where id = 1");
+  if (preview?.preview_role) return preview.preview_role;
+  const staff = await sqlOne<{ role: string }>("select role from staff_members where lower(email) = lower($1) and active = true", [email]);
+  return staff?.role ?? "admin";
+}
+
+export async function listStaff() {
+  return sql("select * from staff_members order by full_name");
+}
+
+export async function listContacts() {
+  return sql(
+    `select c.*, co.name as company_name
+     from contacts c left join companies co on co.id = c.company_id
+     order by c.created_at desc`,
+  );
+}
+
+export async function listCompanies() {
+  return sql("select * from companies order by name");
+}
+
+export async function listTasks(filter?: { today?: boolean; open?: boolean }) {
+  if (filter?.today) {
+    return sql(
+      `select t.*, l.full_name as lead_name, s.full_name as assignee_name
+       from tasks t
+       left join leads l on l.id = t.lead_id
+       left join staff_members s on s.id = t.assignee_id
+       where t.status = 'open' and (t.due_at is null or t.due_at::date <= current_date)
+       order by t.due_at nulls last`,
+    );
+  }
+  return sql(
+    `select t.*, l.full_name as lead_name, s.full_name as assignee_name
+     from tasks t
+     left join leads l on l.id = t.lead_id
+     left join staff_members s on s.id = t.assignee_id
+     order by t.due_at nulls last`,
+  );
+}
+
+export async function createTask(input: {
+  title: string;
+  leadId?: string | null;
+  dueAt?: string | null;
+  assigneeId?: string | null;
+  kind?: string;
+  notes?: string | null;
+}) {
+  const id = randomUUID();
+  await sql(
+    `insert into tasks (id, title, kind, status, due_at, assignee_id, lead_id, notes, is_sample)
+     values ($1,$2,$3,'open',$4,$5,$6,$7,false)`,
+    [id, input.title.slice(0, 200), input.kind ?? "followup", input.dueAt ?? null, input.assigneeId ?? null, input.leadId ?? null, input.notes ?? null],
+  );
+  return id;
+}
+
+export async function searchAll(q: string) {
+  const like = `%${q}%`;
+  const [leads, contacts, cases, invoices] = await Promise.all([
+    sql("select id, code, full_name, phone, stage from leads where full_name ilike $1 or phone ilike $1 or code ilike $1 limit 8", [like]),
+    sql("select id, full_name, phone from contacts where full_name ilike $1 or phone ilike $1 limit 8", [like]),
+    sql("select id, code, title, stage from cases where title ilike $1 or code ilike $1 limit 8", [like]),
+    sql("select id, code, title, status from invoices where title ilike $1 or code ilike $1 limit 8", [like]),
+  ]);
+  return { leads, contacts, cases, invoices };
+}
+
+export async function staleLeads(days = 5) {
+  return sql(
+    `select id, code, full_name, phone, stage, country, service, last_touch_at, updated_at
+     from leads
+     where stage not in ('approved','lost')
+       and coalesce(last_touch_at, updated_at) < now() - ($1 || ' days')::interval
+     order by coalesce(last_touch_at, updated_at)`,
+    [String(days)],
+  );
+}
+
+export async function financeSummary() {
+  const invoices = await sql<{
+    id: string;
+    code: string;
+    title: string;
+    status: string;
+    total_eur: number;
+    paid_eur: number;
+    due_at: string | null;
+    lead_id: string | null;
+  }>("select * from invoices order by created_at desc");
+  const payments = await sql("select * from payments order by paid_at desc");
+  const quotes = await sql("select * from quotes order by created_at desc");
+  const contracts = await sql(
+    `select c.id, c.code, c.title, c.status, c.accept_token, c.lead_id, c.signer_name, c.accepted_at, p.token as portal_token
+     from contracts c
+     left join portal_links p on p.contract_id = c.id
+     order by c.created_at desc`,
+  );
+  const installments = await sql("select * from installments order by due_at");
+  const prices = await sql("select * from price_items order by service, country");
+  const staff = await sql<{ id: string; full_name: string; commission_rate: string }>("select id, full_name, commission_rate from staff_members");
+  const revenue = invoices.reduce((sum, row) => sum + Number(row.paid_eur), 0);
+  const receivables = invoices.reduce((sum, row) => sum + Math.max(0, Number(row.total_eur) - Number(row.paid_eur)), 0);
+  const overdue = invoices.filter((row) => row.status !== "paid" && row.due_at && new Date(row.due_at).getTime() < Date.now());
+  const commissions = staff.map((person) => {
+    const paid = invoices
+      .filter((inv) => (inv as { assignee_id?: string }).assignee_id === person.id)
+      .reduce((sum, inv) => sum + Number(inv.paid_eur), 0);
+    return { name: person.full_name, paid, commission: Math.round(paid * Number(person.commission_rate)) };
+  });
+  return { invoices, payments, quotes, contracts, prices, installments, revenue, receivables, overdue, commissions };
+}
+
+export async function createLeadFromIntake(input: {
+  text?: string;
+  full_name?: string;
+  phone?: string;
+  source?: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_content?: string;
+  channel: string;
+}) {
+  const parsed = input.text ? fallbackParse(input.text) : {};
+  const parsedFields = parsed as {
+    full_name?: string | null;
+    phone?: string | null;
+    source?: string | null;
+    service?: string | null;
+    country?: string | null;
+  };
+  const fullName = (input.full_name || parsedFields.full_name || "سرنخ ورودی").slice(0, 120);
+  const id = randomUUID();
+  const code = await nextLeadCode();
+  await sql(
+    `insert into leads (id, code, full_name, phone, source, service, country, stage, notes, utm_source, utm_medium, utm_campaign, utm_content, sla_due_at, last_touch_at, is_sample)
+     values ($1,$2,$3,$4,$5,$6,$7,'new',$8,$9,$10,$11,$12, now() + interval '4 hours', now(), false)`,
+    [
+      id,
+      code,
+      fullName,
+      normalizePhone(input.phone || parsedFields.phone || "") || null,
+      input.source || parsedFields.source || "form",
+      parsedFields.service ?? null,
+      parsedFields.country ?? null,
+      input.text?.slice(0, 2000) ?? null,
+      input.utm_source ?? null,
+      input.utm_medium ?? null,
+      input.utm_campaign ?? null,
+      input.utm_content ?? null,
+    ],
+  );
+  await sql("insert into intake_log (id, channel, payload, lead_id, status) values ($1,$2,$3,$4,'accepted')", [
+    randomUUID(),
+    input.channel,
+    JSON.stringify(input),
+    id,
+  ]);
+  await addActivity({ leadId: id, actor: "جذب سرنخ", kind: "intake", summary: `سرنخ از ${input.channel} ثبت شد` });
+  return { id, code, fullName };
+}
+
+export async function draftOutbox(input: { channel: string; recipient?: string | null; body: string; leadId?: string | null }) {
+  const id = randomUUID();
+  await sql(
+    "insert into outbox (id, channel, recipient, body, status, lead_id, needs_confirm, is_sample) values ($1,$2,$3,$4,'draft',$5,true,false)",
+    [id, input.channel, input.recipient ?? null, input.body, input.leadId ?? null],
+  );
+  return id;
+}
+
+export async function campaignRoi() {
+  return sql(
+    `select
+       coalesce(l.utm_campaign, l.source, 'نامشخص') as campaign,
+       coalesce(l.utm_source, l.source, 'نامشخص') as source,
+       count(distinct l.id)::int as leads,
+       coalesce(sum(i.paid_eur),0)::int as revenue
+     from leads l
+     left join invoices i on i.lead_id = l.id
+     group by 1, 2
+     order by revenue desc, leads desc`,
+  );
+}
+
+export { getLead };

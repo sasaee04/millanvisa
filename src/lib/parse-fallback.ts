@@ -1,6 +1,14 @@
 import { fromFaDigits, normalizePhone } from "./format";
 
-export function fallbackParse(text: string) {
+export function fallbackParse(text: string): {
+  full_name: string | null;
+  phone: string | null;
+  email: string | null;
+  source: string | null;
+  service: string | null;
+  country: string | null;
+  notes: string;
+} {
   const raw = fromFaDigits(text);
   const phoneMatch = raw.match(/(?:\+98|0098|0)?9\d{9}|0\d{10}|021[-\s]?\d{8}/);
   const emailMatch = raw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);

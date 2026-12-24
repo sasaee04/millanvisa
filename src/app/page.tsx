@@ -141,7 +141,7 @@ export default function DashboardPage() {
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                 <YAxis tickFormatter={(v) => toFaDigits(v)} />
                 <Tooltip formatter={(v) => toFaDigits(Number(v))} />
-                <Bar dataKey="days" fill="#8d3a4c" radius={[8, 8, 0, 0]} />
+                <Bar dataKey="days" name="روز" fill="#8d3a4c" radius={[8, 8, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

@@ -75,6 +75,67 @@ export function waLink(phone: string | null | undefined, text?: string): string 
   return url.toString();
 }
 
+const WORDS: Record<string, string> = {
+  open: "باز",
+  done: "انجام‌شده",
+  draft: "پیش‌نویس",
+  sent: "ارسال‌شده",
+  accepted: "پذیرفته‌شده",
+  paid: "تسویه‌شده",
+  partial: "پرداخت جزئی",
+  overdue: "سررسید گذشته",
+  scheduled: "زمان‌بندی‌شده",
+  queued: "در صف انتشار",
+  active: "فعال",
+  ready: "آماده",
+  demo_sent: "نمایشی",
+  failed: "ناموفق",
+  call: "تماس",
+  phone: "تماس",
+  whatsapp: "واتس‌اپ",
+  sms: "پیامک",
+  email: "ایمیل",
+  note: "یادداشت",
+  instagram: "اینستاگرام",
+  telegram: "تلگرام",
+  facebook: "فیسبوک",
+  linkedin: "لینکدین",
+  bale: "بله",
+  eitaa: "ایتا",
+  rubika: "روبیکا",
+  aparat: "آپارات",
+  google: "گوگل",
+  lead_created: "سرنخ جدید",
+  lead_silent: "سکوت سرنخ",
+  missing_docs: "مدرک ناقص",
+  invoice_overdue: "فاکتور معوق",
+  stage_change: "تغییر مرحله",
+  admin: "مدیر سیستم",
+  sales_manager: "مدیر فروش",
+  consultant: "مشاور",
+  accountant: "حسابدار",
+  marketing: "بازاریابی",
+  score: "امتیاز",
+  create: "ثبت",
+  stage: "مرحله",
+  update: "به‌روزرسانی",
+  intake: "جذب",
+  upload: "بارگذاری",
+  docs: "مدارک",
+  embassy: "سفارت",
+  approved: "تأیید",
+  transfer: "واریز",
+  card: "کارت",
+  reviewed: "بررسی‌شده",
+  received: "دریافت‌شده",
+  missing: "ناقص",
+};
+
+export function faWord(value: string | null | undefined): string {
+  if (!value) return "—";
+  return WORDS[value] ?? value;
+}
+
 export function localizeStageWords(text: string): string {
   const map: Record<string, string> = {
     new: "جدید",

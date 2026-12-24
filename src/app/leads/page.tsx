@@ -12,31 +12,50 @@ export default function LeadsPage() {
   const [q, setQ] = useState("");
   const [stage, setStage] = useState("");
   const [error, setError] = useState("");
+  const [filters, setFilters] = useState<{ id: string; name: string; query: { country?: string; heat?: string; staleDays?: number } | string }[]>([]);
+  const [saved, setSaved] = useState<{ country?: string; heat?: string; staleDays?: number } | null>(null);
 
   useEffect(() => {
     api<{ leads: Lead[] }>("/api/leads")
       .then((data) => setLeads(data.leads))
       .catch((err) => setError(err.message));
+    api<{ filters: typeof filters }>("/api/os?view=crm").then((data) => setFilters(data.filters)).catch(() => undefined);
   }, []);
 
   const filtered = useMemo(() => {
     return leads.filter((lead) => {
-      const hay = `${lead.full_name} ${lead.phone ?? ""} ${lead.code}`.includes(q);
-      return hay && (!stage || lead.stage === stage);
+      const hay = `${lead.full_name} ${lead.phone ?? ""} ${lead.code} ${lead.tags ?? ""}`.includes(q);
+      const query = saved;
+      const countryOk = !query?.country || lead.country === query.country;
+      const heatOk = !query?.heat || lead.heat === query.heat;
+      const staleOk = !query?.staleDays || (lead.last_touch_at ? Date.now() - new Date(lead.last_touch_at).getTime() > query.staleDays * 86400000 : true);
+      return hay && (!stage || lead.stage === stage) && countryOk && heatOk && staleOk;
     });
-  }, [leads, q, stage]);
+  }, [leads, q, stage, saved]);
 
   return (
     <div>
       <div className="topbar">
         <div>
           <h1>سرنخ‌ها</h1>
-          <p className="muted">جستجو کنید یا با فیلتر مرحله فهرست را کوتاه کنید.</p>
+          <p className="muted">جستجو، فیلتر ذخیره‌شده، برچسب و خروجی CSV.</p>
         </div>
+        <a className="btn secondary" href="/api/export">خروجی CSV</a>
       </div>
       {error ? <div className="banner">{error}</div> : null}
       <div className="card" style={{ marginBottom: 12 }}>
         <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="نام، تلفن یا شناسه" />
+        <div className="chips" style={{ marginTop: 10 }}>
+          {filters.map((filter) => {
+            const query = typeof filter.query === "string" ? JSON.parse(filter.query) : filter.query;
+            return (
+              <button key={filter.id} className="chip" onClick={() => setSaved(query)}>
+                {filter.name}
+              </button>
+            );
+          })}
+          <button className="chip" onClick={() => setSaved(null)}>پاک کردن فیلتر ذخیره‌شده</button>
+        </div>
         <div className="chips" style={{ marginTop: 10 }}>
           <button className={`chip ${stage === "" ? "on" : ""}`} onClick={() => setStage("")}>
             همه

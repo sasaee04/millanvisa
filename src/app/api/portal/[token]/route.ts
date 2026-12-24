@@ -1,0 +1,63 @@
+import { randomUUID } from "node:crypto";
+import { json } from "@/lib/auth";
+import { sql, sqlOne } from "@/lib/db";
+import { addActivity, getCase, getLead, listChecklist, listDocuments } from "@/lib/queries";
+
+const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+
+export async function GET(_request: Request, context: { params: Promise<{ token: string }> }) {
+  const { token } = await context.params;
+  if (!/^[a-zA-Z0-9_-]{8,80}$/.test(token)) return json({ error: "پیوند نامعتبر" }, 400);
+  const link = await sqlOne<{ lead_id: string | null; case_id: string | null; contract_id: string | null }>(
+    "select lead_id, case_id, contract_id from portal_links where token = $1",
+    [token],
+  );
+  if (!link) return json({ error: "پیوند پیدا نشد" }, 404);
+  const lead = link.lead_id ? await getLead(link.lead_id) : null;
+  const item = link.case_id ? await getCase(link.case_id) : null;
+  const checklist = link.case_id ? await listChecklist(link.case_id) : [];
+  const documents = link.case_id ? await listDocuments(link.case_id) : [];
+  const contract = link.contract_id
+    ? await sqlOne("select code, title, status, body, signer_name, accepted_at from contracts where id = $1", [link.contract_id])
+    : null;
+  return json({
+    lead: lead ? { full_name: lead.full_name, stage: lead.stage } : null,
+    case: item ? { code: item.code, title: item.title, stage: item.stage, status_note: item.status_note } : null,
+    checklist,
+    documents: documents.map((d) => ({ id: d.id, filename: d.filename, kind: d.kind })),
+    contract,
+  });
+}
+
+export async function POST(request: Request, context: { params: Promise<{ token: string }> }) {
+  const { token } = await context.params;
+  if (!/^[a-zA-Z0-9_-]{8,80}$/.test(token)) return json({ error: "پیوند نامعتبر" }, 400);
+  const link = await sqlOne<{ lead_id: string | null; case_id: string | null; contract_id: string | null }>(
+    "select lead_id, case_id, contract_id from portal_links where token = $1",
+    [token],
+  );
+  if (!link) return json({ error: "پیوند پیدا نشد" }, 404);
+  const contentType = request.headers.get("content-type") ?? "";
+  if (contentType.includes("multipart/form-data")) {
+    if (!link.case_id) return json({ error: "پرونده‌ای برای بارگذاری نیست" }, 400);
+    const form = await request.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) return json({ error: "فایل لازم است" }, 400);
+    if (!ALLOWED.has(file.type)) return json({ error: "فقط عکس یا PDF پذیرفته می‌شود" }, 400);
+    if (file.size > 8 * 1024 * 1024) return json({ error: "حجم فایل زیاد است" }, 400);
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const filename = file.name.replace(/[^\w.\u0600-\u06FF-]+/g, "_").slice(0, 120) || "scan";
+    await sql(
+      "insert into documents (id, case_id, lead_id, kind, filename, mime, bytes, size_bytes, is_sample) values ($1,$2,$3,$4,$5,$6,$7,$8,false)",
+      [randomUUID(), link.case_id, link.lead_id, String(form.get("kind") ?? "other").slice(0, 40), filename, file.type, bytes, bytes.length],
+    );
+    await addActivity({ caseId: link.case_id, leadId: link.lead_id, actor: "متقاضی", kind: "upload", summary: `مدرک ${filename} از صفحه متقاضی بارگذاری شد` });
+    return json({ ok: true });
+  }
+  if (!link.contract_id) return json({ error: "قراردادی برای پذیرش نیست" }, 404);
+  const body = (await request.json().catch(() => null)) as { signer_name?: string } | null;
+  const name = String(body?.signer_name ?? "").trim();
+  if (!name) return json({ error: "نام امضاکننده لازم است" }, 400);
+  await sql("update contracts set status = 'accepted', accepted_at = now(), signer_name = $1 where id = $2", [name, link.contract_id]);
+  return json({ ok: true });
+}
