@@ -58,7 +58,8 @@ export async function POST(request: Request) {
   if (!slot) return json({ error: "این زمان دیگر آزاد نیست" }, 409);
 
   const portalToken = String(body?.portalToken ?? "");
-  const portal = /^[a-zA-Z0-9_-]{8,80}$/.test(portalToken)
+  const { isLinkToken } = await import("@/lib/link_token");
+  const portal = isLinkToken(portalToken)
     ? await sqlOne<{ lead_id: string | null }>("select lead_id from portal_links where token = $1", [portalToken])
     : null;
   let leadId = portal?.lead_id ?? null;

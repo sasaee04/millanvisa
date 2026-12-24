@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { sql, sqlOne } from "./db";
 import { writeAudit } from "./audit";
+import { newLinkToken } from "./link_token";
 
 export function zarinpalLive() {
   return Boolean(process.env.ZARINPAL_MERCHANT_ID?.trim());
@@ -31,13 +32,13 @@ export async function createPayLink(input: {
   }
   const amountEur = Math.min(Math.max(0, Math.round(input.amountEur)), remain);
   if (amountEur <= 0) throw new Error("مانده‌ای برای پرداخت نیست");
-  const token = `pay-${randomUUID().slice(0, 12)}`;
+  const token = newLinkToken();
   const rate = await irrRate();
   const amountIrr = Math.max(10000, Math.round(amountEur * rate));
   const id = randomUUID();
   await sql(
-    `insert into payment_intents (id, token, invoice_id, installment_id, gateway, amount_eur, amount_irr, status, is_sample)
-     values ($1,$2,$3,$4,$5,$6,$7,'pending',false)`,
+    `insert into payment_intents (id, token, invoice_id, installment_id, gateway, amount_eur, amount_irr, status, expires_at, is_sample)
+     values ($1,$2,$3,$4,$5,$6,$7,'pending', now() + interval '7 days', false)`,
     [id, token, input.invoiceId, input.installmentId ?? null, input.gateway, amountEur, amountIrr],
   );
   const live = input.gateway === "zarinpal" ? zarinpalLive() : idpayLive();
@@ -89,9 +90,11 @@ export async function recordVerifiedPayment(token: string, ref: string, actor: s
     amount_eur: number;
     gateway: string;
     status: string;
+    expires_at: string | null;
   }>("select * from payment_intents where token = $1", [token]);
   if (!intent) throw new Error("پرداخت پیدا نشد");
   if (intent.status === "paid") return intent;
+  if (intent.expires_at && new Date(intent.expires_at).getTime() < Date.now()) throw new Error("مهلت این لینک پرداخت تمام شده است");
   const invoice = await sqlOne<{ total_eur: number; paid_eur: number }>("select total_eur, paid_eur from invoices where id = $1", [intent.invoice_id]);
   const remain = Math.max(0, Number(invoice?.total_eur ?? 0) - Number(invoice?.paid_eur ?? 0));
   if (remain <= 0) {

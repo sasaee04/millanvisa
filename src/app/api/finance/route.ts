@@ -4,6 +4,7 @@ import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { can } from "@/lib/access_check";
 import { currentRole } from "@/lib/os";
+import { newLinkToken } from "@/lib/link_token";
 
 export async function POST(request: Request) {
   return withStaff(request, async (staff) => {
@@ -40,11 +41,12 @@ export async function POST(request: Request) {
       const quote = (await sql<{ id: string; lead_id: string | null; title: string; total_eur: number }>("select id, lead_id, title, total_eur from quotes where id = $1", [quoteId]))[0];
       if (!quote) return json({ error: "پیشنهاد پیدا نشد" }, 404);
       const id = randomUUID();
-      const token = `ct-${randomUUID().slice(0, 12)}`;
+      const token = newLinkToken();
+      const acceptToken = newLinkToken();
       const code = `CT-${Date.now().toString().slice(-4)}`;
       await sql(
         "insert into contracts (id, code, quote_id, lead_id, title, status, accept_token, body, is_sample) values ($1,$2,$3,$4,$5,'sent',$6,$7,false)",
-        [id, code, quote.id, quote.lead_id, `قرارداد ${quote.title}`, token, "خدمات مورد توافق. صدور ویزا تضمین نمی‌شود."],
+        [id, code, quote.id, quote.lead_id, `قرارداد ${quote.title}`, acceptToken, "خدمات مورد توافق. صدور ویزا تضمین نمی‌شود."],
       );
       await sql("update quotes set status = 'accepted' where id = $1", [quote.id]);
       if (quote.lead_id) {

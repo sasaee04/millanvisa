@@ -4,12 +4,20 @@ import { sql, sqlOne } from "@/lib/db";
 import { createPayLink } from "@/lib/payments";
 import { publicOrigin } from "@/lib/origin";
 import { addActivity, getCase, getLead, listChecklist, listDocuments } from "@/lib/queries";
+import { rateLimit } from "@/lib/gemini";
+import { clientAddress, isLinkToken } from "@/lib/link_token";
 
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
 
-export async function GET(_request: Request, context: { params: Promise<{ token: string }> }) {
+function limited(request: Request, token: string) {
+  const ip = clientAddress(request);
+  return !rateLimit(`portal:${ip}`, 30, 10 * 60 * 1000) || !rateLimit(`portal-token:${token}`, 40, 10 * 60 * 1000);
+}
+
+export async function GET(request: Request, context: { params: Promise<{ token: string }> }) {
   const { token } = await context.params;
-  if (!/^[a-zA-Z0-9_-]{8,80}$/.test(token)) return json({ error: "پیوند نامعتبر" }, 400);
+  if (!isLinkToken(token)) return json({ error: "پیوند نامعتبر" }, 400);
+  if (limited(request, token)) return json({ error: "تعداد درخواست زیاد است" }, 429);
   const link = await sqlOne<{ lead_id: string | null; case_id: string | null; contract_id: string | null }>(
     "select lead_id, case_id, contract_id from portal_links where token = $1",
     [token],
@@ -29,7 +37,10 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
       )
     : [];
   const payLinks = await sql<{ token: string; invoice_id: string; status: string }>(
-    "select token, invoice_id, status from payment_intents where invoice_id = any($1::uuid[]) order by created_at desc",
+    `select token, invoice_id, status from payment_intents
+     where invoice_id = any($1::uuid[])
+       and (status = 'paid' or expires_at is null or expires_at > now())
+     order by created_at desc`,
     [invoices.map((row) => row.id)],
   );
   return json({
@@ -45,7 +56,8 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
 
 export async function POST(request: Request, context: { params: Promise<{ token: string }> }) {
   const { token } = await context.params;
-  if (!/^[a-zA-Z0-9_-]{8,80}$/.test(token)) return json({ error: "پیوند نامعتبر" }, 400);
+  if (!isLinkToken(token)) return json({ error: "پیوند نامعتبر" }, 400);
+  if (limited(request, token)) return json({ error: "تعداد درخواست زیاد است" }, 429);
   const link = await sqlOne<{ lead_id: string | null; case_id: string | null; contract_id: string | null }>(
     "select lead_id, case_id, contract_id from portal_links where token = $1",
     [token],

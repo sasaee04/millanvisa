@@ -5,7 +5,35 @@ import { sql, sqlOne } from "./db";
 import { staffAccess, searchAll } from "./os";
 import { buildAccess, ensureAdminSeed } from "./access";
 import { runWithAccess } from "./access_context";
-import { canonicalTrackingCode } from "./intake_public";
+import { canonicalTrackingCode, trackRequest } from "./intake_public";
+import { isLinkToken, newLinkToken } from "./link_token";
+
+test("portal and payment tokens are long random secrets", () => {
+  const token = newLinkToken();
+  assert.equal(token.length >= 32, true);
+  assert.equal(isLinkToken(token), true);
+  assert.equal(isLinkToken("sample-portal-fatemeh"), false);
+  assert.equal(isLinkToken("pay-abc123"), false);
+  assert.equal(isLinkToken("ct-abc123"), false);
+});
+
+test("migrated sample links use new tokens and tracking stays limited", async () => {
+  const portals = await sql<{ token: string }>("select token from portal_links");
+  const payments = await sql<{ token: string; expires_at: string | null }>("select token, expires_at from payment_intents");
+  assert.equal(portals.length > 0, true);
+  assert.equal(payments.length > 0, true);
+  for (const row of portals) assert.equal(isLinkToken(row.token), true);
+  for (const row of payments) {
+    assert.equal(isLinkToken(row.token), true);
+    assert.equal(Boolean(row.expires_at), true);
+  }
+  const tracked = await trackRequest("REQ-1405-0001");
+  assert.equal(tracked?.first_name, "نازنین");
+  assert.equal(Boolean(tracked?.stage), true);
+  assert.equal(tracked && "full_name" in tracked, false);
+  assert.equal(tracked && "phone" in tracked, false);
+  assert.equal(JSON.stringify(tracked).includes("0912"), false);
+});
 
 test("tracking codes accept old sample codes and reject short guesses", () => {
   assert.equal(canonicalTrackingCode("REQ-1405-0001"), "REQ-1405-0001");
