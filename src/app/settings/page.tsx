@@ -13,7 +13,7 @@ export default function SettingsPage() {
   const [role, setRole] = useState("admin");
   const [realRole, setRealRole] = useState("admin");
   const [integrations, setIntegrations] = useState<{ id: string; label: string; mode: string; note: string; secrets: string[] }[]>([]);
-  const [people, setPeople] = useState<{ id: string; full_name: string; email: string | null; role: string; is_sample: boolean }[]>([]);
+  const [people, setPeople] = useState<{ id: string; full_name: string; email: string | null; role: string; is_sample: boolean; owner?: boolean }[]>([]);
 
   useEffect(() => {
     api<{ staff: { realRole?: string } }>("/api/me").then((data) => setRealRole(data.staff.realRole ?? "viewer"));
@@ -64,7 +64,7 @@ export default function SettingsPage() {
               <strong>{person.full_name}</strong>
               <div className="muted">{person.email}</div>
             </div>
-            <select className="search" style={{ width: "100%" }} value={person.role} onChange={async (event) => {
+            <select className="search" style={{ width: "100%" }} value={person.owner ? "admin" : person.role} disabled={person.owner} onChange={async (event) => {
               const next = event.target.value;
               await api("/api/settings/staff", { method: "PATCH", body: JSON.stringify({ id: person.id, role: next }) });
               setPeople((rows) => rows.map((row) => row.id === person.id ? { ...row, role: next } : row));

@@ -4,36 +4,107 @@ import { addActivity, getLead, nextLeadCode } from "./queries";
 import { fallbackParse } from "./parse-fallback";
 import { normalizePhone } from "./format";
 
-type StaffAccess = { realRole: string; role: string };
+type StaffAccess = { realRole: string; role: string; owner: boolean };
+type StaffRef = { email: string; name: string; sub?: string; userId?: number; kind?: string; ownerUserId?: number };
 
-export async function staffAccess(staff: { email: string; name: string }): Promise<StaffAccess> {
+const KNOWN = { admin: 1, sales_manager: 1, consultant: 1, accountant: 1, marketing: 1, viewer: 1 };
+
+async function ownerRecord() {
+  return sqlOne<{ owner_sub: string | null; owner_email: string | null; owner_user_id: number | null }>(
+    "select owner_sub, owner_email, owner_user_id from app_settings where id = 1",
+  );
+}
+
+function matchesOwner(staff: StaffRef, owner: { owner_sub: string | null; owner_email: string | null; owner_user_id: number | null } | null) {
+  if (!owner) return false;
   const email = staff.email.trim().toLowerCase();
-  if (!email) return { realRole: "viewer", role: "viewer" };
-  let row = await sqlOne<{ role: string; preview_role: string | null }>(
-    "select role, preview_role from staff_members where lower(email) = $1 and active = true",
+  if (owner.owner_sub && staff.sub && owner.owner_sub === staff.sub) return true;
+  if (owner.owner_email && email && owner.owner_email === email) return true;
+  if (owner.owner_user_id && staff.userId && owner.owner_user_id === staff.userId) return true;
+  if (owner.owner_user_id && staff.ownerUserId && owner.owner_user_id === staff.ownerUserId) return true;
+  return false;
+}
+
+async function rememberOwner(staff: StaffRef) {
+  const email = staff.email.trim().toLowerCase() || null;
+  await sql(
+    `update app_settings
+     set owner_sub = coalesce(owner_sub, $1),
+         owner_email = coalesce(owner_email, $2),
+         owner_user_id = coalesce(owner_user_id, $3)
+     where id = 1`,
+    [staff.sub ?? null, email, staff.userId || null],
+  );
+}
+
+async function promoteOwner(staff: StaffRef) {
+  const email = staff.email.trim().toLowerCase();
+  if (!email) return;
+  await rememberOwner(staff);
+  await sql(
+    "update staff_members set role = 'admin', preview_role = null, active = true where lower(email) = $1 and is_sample = false",
     [email],
   );
+}
+
+export async function staffAccess(staff: StaffRef): Promise<StaffAccess> {
+  const email = staff.email.trim().toLowerCase();
+  if (!email) return { realRole: "viewer", role: "viewer", owner: false };
+
+  let owner = await ownerRecord();
+  let row = await sqlOne<{ id: string; role: string; preview_role: string | null }>(
+    "select id, role, preview_role from staff_members where lower(email) = $1 and active = true",
+    [email],
+  );
+
+  const firstReal = await sqlOne<{ email: string | null }>(
+    "select email from staff_members where is_sample = false and email is not null order by created_at asc limit 1",
+  );
+  const realAdmin = await sqlOne<{ id: string }>(
+    "select id from staff_members where is_sample = false and active = true and role = 'admin' limit 1",
+  );
+  const ownerKnown = Boolean(owner?.owner_sub || owner?.owner_email || owner?.owner_user_id);
+  const isOwner =
+    matchesOwner(staff, owner) ||
+    (!ownerKnown && Boolean(firstReal?.email) && firstReal?.email?.toLowerCase() === email) ||
+    (!ownerKnown && !realAdmin);
+
   if (!row) {
     await sql(
       `insert into staff_members (id, full_name, email, role, active, commission_rate, is_sample)
-       values ($1,$2,$3,'viewer',true,0,false)
+       values ($1,$2,$3,$4,true,0,false)
        on conflict do nothing`,
-      [randomUUID(), staff.name.slice(0, 120) || "کاربر", email],
+      [randomUUID(), staff.name.slice(0, 120) || "کاربر", email, isOwner ? "admin" : "viewer"],
     );
-    row = await sqlOne<{ role: string; preview_role: string | null }>(
-      "select role, preview_role from staff_members where lower(email) = $1 and active = true",
+    row = await sqlOne<{ id: string; role: string; preview_role: string | null }>(
+      "select id, role, preview_role from staff_members where lower(email) = $1 and active = true",
       [email],
     );
   }
-  const known = { admin: 1, sales_manager: 1, consultant: 1, accountant: 1, marketing: 1, viewer: 1 };
-  const realRole = row?.role && row.role in known ? row.role : "viewer";
+
+  if (isOwner) {
+    await promoteOwner(staff);
+    row = await sqlOne<{ id: string; role: string; preview_role: string | null }>(
+      "select id, role, preview_role from staff_members where lower(email) = $1 and active = true",
+      [email],
+    );
+  }
+
+  const realRole = isOwner ? "admin" : row?.role && row.role in KNOWN ? row.role : "viewer";
   const preview = realRole === "admin" && row?.preview_role ? row.preview_role : null;
-  const role = preview && preview in known ? preview : realRole;
-  return { realRole, role };
+  const role = preview && preview in KNOWN ? preview : realRole;
+  return { realRole, role, owner: isOwner };
 }
 
-export async function currentRole(staff: { email: string; name: string }) {
+export async function currentRole(staff: StaffRef) {
   return (await staffAccess(staff)).role;
+}
+
+export async function isOwnerStaff(id: string) {
+  const owner = await ownerRecord();
+  if (!owner?.owner_email && !owner?.owner_sub) return false;
+  const row = await sqlOne<{ email: string | null }>("select email from staff_members where id = $1", [id]);
+  return Boolean(row?.email && owner.owner_email && row.email.toLowerCase() === owner.owner_email);
 }
 
 export async function listStaff() {

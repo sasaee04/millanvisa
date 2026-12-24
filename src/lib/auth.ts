@@ -5,6 +5,8 @@ export type StaffIdentity = {
   email: string;
   name: string;
   kind: string;
+  userId: number;
+  ownerUserId?: number;
 };
 
 export async function requireStaff(request: Request): Promise<StaffIdentity | Response> {
@@ -15,6 +17,8 @@ export async function requireStaff(request: Request): Promise<StaffIdentity | Re
     email: identity.email ?? "",
     name: identity.name || identity.email || "کارشناس",
     kind: identity.kind,
+    userId: identity.kind === "person" ? identity.userId : 0,
+    ownerUserId: identity.kind === "key" ? identity.ownerUserId : undefined,
   };
 }
 
