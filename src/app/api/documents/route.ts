@@ -4,7 +4,7 @@ import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { addActivity, getCase, listDocuments } from "@/lib/queries";
 import { currentRole } from "@/lib/os";
-import { can } from "@/lib/roles";
+import { can } from "@/lib/access_check";
 
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
 const MAX = 8 * 1024 * 1024;

@@ -3,7 +3,7 @@ import { isUuid, withStaff, staffActor } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { currentRole } from "@/lib/os";
-import { canAny } from "@/lib/roles";
+import { canAny } from "@/lib/access_check";
 import { appointmentIcs, bookAppointment, listAppointments, listSlots, markAppointment, openTimes } from "@/lib/booking";
 
 export async function GET(request: Request) {

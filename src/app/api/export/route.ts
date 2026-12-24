@@ -2,12 +2,12 @@ import { withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { listLeads } from "@/lib/queries";
 import { currentRole } from "@/lib/os";
-import { can } from "@/lib/roles";
+import { can, canAction } from "@/lib/access_check";
 
 export async function GET(request: Request) {
   return withStaff(request, async (staff) => {
     const role = await currentRole(staff);
-    if (!can(role, "crm")) return json({ error: "دسترسی خروجی را ندارید" }, 403);
+    if (!can(role, "crm") || !canAction("leads", "export")) return json({ error: "دسترسی خروجی را ندارید" }, 403);
     const leads = await listLeads();
     const header = "code,full_name,phone,source,service,country,stage,score,heat,utm_source,utm_campaign";
     const rows = leads.map((lead) =>

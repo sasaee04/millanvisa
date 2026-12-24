@@ -77,6 +77,7 @@ export function waLink(phone: string | null | undefined, text?: string): string 
 
 const WORDS: Record<string, string> = {
   open: "باز",
+  returned: "برگشت برای اصلاح",
   done: "انجام‌شده",
   draft: "پیش‌نویس",
   sent: "ارسال‌شده",
@@ -150,6 +151,13 @@ export function localizeStageWords(text: string): string {
     lost: "از دست رفته",
   };
   return text.replace(/\b(new|scored|qualified|consultation|proposal|contract|documents|embassy|approved|lost)\b/g, (id) => map[id] ?? id);
+}
+
+export function formatJalaliMonth(ym: string): string {
+  const [year, month] = ym.split("-").map(Number);
+  if (!year || !month) return ym;
+  const j = toJalaali(year, month, 15);
+  return `${MONTHS[j.jm - 1]} ${toFaDigits(j.jy)}`;
 }
 
 export function normalizePhone(phone: string | null | undefined): string {

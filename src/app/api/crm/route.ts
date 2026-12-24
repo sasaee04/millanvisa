@@ -4,7 +4,7 @@ import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { addActivity } from "@/lib/queries";
 import { currentRole, draftOutbox } from "@/lib/os";
-import { can } from "@/lib/roles";
+import { can } from "@/lib/access_check";
 
 const CHANNELS = new Set(["call", "whatsapp", "sms", "note", "email"]);
 

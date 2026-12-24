@@ -8,7 +8,7 @@ import { addActivity, caseContext, getCase, getLead, leadContext, listCases, lis
 import { buildSkillPrompt, skillMeta } from "@/lib/skills";
 import { todayJalali } from "@/lib/format";
 import { currentRole } from "@/lib/os";
-import { can, canAny } from "@/lib/roles";
+import { can, canAny } from "@/lib/access_check";
 
 const ALL = new Set<string>(SKILLS.map((s) => s.id));
 

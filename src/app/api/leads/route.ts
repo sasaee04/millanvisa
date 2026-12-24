@@ -7,7 +7,7 @@ import { normalizePhone } from "@/lib/format";
 import { COUNTRIES, SERVICES, SOURCES, STAGES } from "@/lib/catalog";
 import { runAutomations } from "@/lib/automation";
 import { currentRole } from "@/lib/os";
-import { can } from "@/lib/roles";
+import { can, canAction } from "@/lib/access_check";
 
 const SOURCES_SET = new Set<string>(SOURCES.map((s) => s.id));
 const SERVICES_SET = new Set<string>(SERVICES.map((s) => s.id));
@@ -17,7 +17,7 @@ const STAGES_SET = new Set<string>(STAGES.map((s) => s.id));
 export async function GET(request: Request) {
   return withStaff(request, async (staff) => {
     const role = await currentRole(staff);
-    if (!can(role, "crm")) return json({ error: "دسترسی سرنخ‌ها را ندارید" }, 403);
+    if (!can(role, "crm") || !canAction("leads", "view")) return json({ error: "دسترسی سرنخ‌ها را ندارید" }, 403);
     return json({ leads: await listLeads() });
   });
 }
@@ -25,7 +25,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   return withStaff(request, async (staff) => {
     const role = await currentRole(staff);
-    if (!can(role, "crm")) return json({ error: "دسترسی سرنخ‌ها را ندارید" }, 403);
+    if (!can(role, "crm") || !canAction("leads", "create")) return json({ error: "دسترسی سرنخ‌ها را ندارید" }, 403);
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body) return json({ error: "بدنه نامعتبر است" }, 400);
     const fullName = String(body.full_name ?? "").trim();
@@ -33,7 +33,9 @@ export async function POST(request: Request) {
     const source = SOURCES_SET.has(String(body.source ?? "form")) ? String(body.source ?? "form") : "form";
     const service = body.service && SERVICES_SET.has(String(body.service)) ? String(body.service) : null;
     const country = body.country && COUNTRIES_SET.has(String(body.country)) ? String(body.country) : null;
-    const stage = body.stage && STAGES_SET.has(String(body.stage)) ? String(body.stage) : "new";
+    const { stageAllowed } = await import("@/lib/access");
+    const requested = String(body.stage ?? "new");
+    const stage = (await stageAllowed(requested, service)) ? requested : "new";
     const id = randomUUID();
     const code = await nextLeadCode();
     await sql(

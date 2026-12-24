@@ -3,7 +3,7 @@ import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { addActivity, getCase, getLead, listActivities, listAiOutputs, listChecklist, listDocuments } from "@/lib/queries";
 import { currentRole } from "@/lib/os";
-import { can } from "@/lib/roles";
+import { can } from "@/lib/access_check";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
@@ -14,6 +14,10 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const item = await getCase(id);
     if (!item) return json({ error: "پرونده پیدا نشد" }, 404);
     const lead = item.lead_id ? await getLead(item.lead_id) : null;
+    const { recordInScope } = await import("@/lib/access");
+    if (!(await recordInScope({ assigneeId: lead?.assignee_id, ownerName: item.owner_name ?? lead?.owner_name }))) {
+      return json({ error: "این پرونده در دامنه دسترسی شما نیست" }, 403);
+    }
     const [documents, checklist, activities, outputs] = await Promise.all([
       listDocuments(id),
       listChecklist(id),
@@ -32,6 +36,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (!isUuid(id)) return json({ error: "شناسه نامعتبر" }, 400);
     const item = await getCase(id);
     if (!item) return json({ error: "پرونده پیدا نشد" }, 404);
+    const lead = item.lead_id ? await getLead(item.lead_id) : null;
+    const { recordInScope } = await import("@/lib/access");
+    if (!(await recordInScope({ assigneeId: lead?.assignee_id, ownerName: item.owner_name ?? lead?.owner_name }))) {
+      return json({ error: "این پرونده در دامنه دسترسی شما نیست" }, 403);
+    }
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body) return json({ error: "بدنه نامعتبر است" }, 400);
     const allowed = ["title", "stage", "status_note", "embassy_at", "docs_complete", "docs_deficient", "outcome", "owner_name", "due_at", "companions", "satisfaction_score"];

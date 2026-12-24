@@ -4,7 +4,25 @@ import type { Activity, AiOutput, CaseRecord, ChecklistItem, DocumentRow, Lead }
 import { STAGES } from "./catalog";
 
 export async function listLeads() {
-  return sql<Lead>("select * from leads order by updated_at desc");
+  const { currentAccess } = await import("./access_context");
+  const access = currentAccess();
+  if (!access || access.dataScope === "all" || access.adminPanel || access.owner) {
+    return sql<Lead>("select * from leads order by updated_at desc");
+  }
+  if (access.dataScope === "team" && access.orgUnitId) {
+    return sql<Lead>(
+      `select * from leads
+       where assignee_id in (select id from staff_members where org_unit_id = $1) or assignee_id is null
+       order by updated_at desc`,
+      [access.orgUnitId],
+    );
+  }
+  return sql<Lead>(
+    `select * from leads
+     where assignee_id = $1 or owner_name = $2
+     order by updated_at desc`,
+    [access.staffId, access.staffName],
+  );
 }
 
 export async function getLead(id: string) {
@@ -12,7 +30,27 @@ export async function getLead(id: string) {
 }
 
 export async function listCases() {
-  return sql<CaseRecord>("select * from cases order by updated_at desc");
+  const { currentAccess } = await import("./access_context");
+  const access = currentAccess();
+  if (!access || access.dataScope === "all" || access.adminPanel || access.owner) {
+    return sql<CaseRecord>("select * from cases order by updated_at desc");
+  }
+  if (access.dataScope === "team" && access.orgUnitId) {
+    return sql<CaseRecord>(
+      `select c.* from cases c
+       left join leads l on l.id = c.lead_id
+       where l.assignee_id in (select id from staff_members where org_unit_id = $1) or l.assignee_id is null
+       order by c.updated_at desc`,
+      [access.orgUnitId],
+    );
+  }
+  return sql<CaseRecord>(
+    `select c.* from cases c
+     left join leads l on l.id = c.lead_id
+     where l.assignee_id = $1 or c.owner_name = $2 or l.owner_name = $2
+     order by c.updated_at desc`,
+    [access.staffId, access.staffName],
+  );
 }
 
 export async function getCase(id: string) {
@@ -84,16 +122,36 @@ export async function addActivity(input: {
   );
 }
 
+async function numberingPattern(kind: "lead" | "case" | "invoice" | "tracking", fallback: string) {
+  const row = await sqlOne<{ numbering: { lead?: string; case?: string; invoice?: string; tracking?: string } | string | null }>(
+    "select numbering from app_settings where id = 1",
+  ).catch(() => null);
+  const numbering = typeof row?.numbering === "string" ? JSON.parse(row.numbering) : row?.numbering;
+  return numbering?.[kind] || fallback;
+}
+
+function applyNumber(pattern: string, n: number, year?: string) {
+  return pattern
+    .replace("{n}", String(n).padStart(pattern.includes("{year}") ? 4 : 3, "0"))
+    .replace("{year}", year ?? "");
+}
+
 export async function nextLeadCode() {
   const row = await sqlOne<{ n: string }>("select count(*)::text as n from leads");
   const n = Number(row?.n ?? 0) + 1;
-  return `MV-L-${String(n).padStart(3, "0")}`;
+  return applyNumber(await numberingPattern("lead", "MV-L-{n}"), n);
 }
 
 export async function nextCaseCode() {
   const row = await sqlOne<{ n: string }>("select count(*)::text as n from cases");
   const n = Number(row?.n ?? 0) + 1;
-  return `MV-${String(n).padStart(3, "0")}`;
+  return applyNumber(await numberingPattern("case", "MV-{n}"), n);
+}
+
+export async function nextInvoiceCode() {
+  const row = await sqlOne<{ n: string }>("select count(*)::text as n from invoices");
+  const n = Number(row?.n ?? 0) + 1;
+  return applyNumber(await numberingPattern("invoice", "INV-{n}"), n);
 }
 
 export async function dashboardStats() {

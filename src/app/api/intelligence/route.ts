@@ -5,7 +5,7 @@ import { listLeads } from "@/lib/queries";
 import { buildMilanOverview, intelligenceForLead, kanbanTotals } from "@/lib/crm_adapt";
 import { pendingAgentCount } from "@/lib/agent_queue";
 import { currentRole } from "@/lib/os";
-import { can } from "@/lib/roles";
+import { can } from "@/lib/access_check";
 
 export async function GET(request: Request) {
   return withStaff(request, async (staff) => {

@@ -2,7 +2,7 @@ import { isUuid, withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { getDocumentBytes } from "@/lib/queries";
 import { currentRole } from "@/lib/os";
-import { can } from "@/lib/roles";
+import { can } from "@/lib/access_check";
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;

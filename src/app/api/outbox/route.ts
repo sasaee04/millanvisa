@@ -4,7 +4,7 @@ import { sql } from "@/lib/db";
 import { sendSmsDemoOrLive } from "@/lib/integrations";
 import { sendTelegram } from "@/lib/channels";
 import { currentRole } from "@/lib/os";
-import { canAny } from "@/lib/roles";
+import { canAny } from "@/lib/access_check";
 
 export async function POST(request: Request) {
   return withStaff(request, async (staff) => {

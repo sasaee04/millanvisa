@@ -23,8 +23,8 @@ export default function ProcessesPage() {
       </div>
       {error ? <div className="banner">{error}</div> : null}
       <div className="card">
-        <h3>فرایند سرنخ تا مشتری</h3>
-        <p className="muted">سرنخ ← امتیازدهی ← مشاوره ← ارزیابی ← پیشنهاد و قرارداد ← مدارک ← تشکیل پرونده ← سفارت ← نتیجه ← پس از فروش</p>
+        <h3>فرایند منتشرشده</h3>
+        <p className="muted">مراحل از نسخه منتشرشده تعریف فرایند خوانده می‌شود. هر مرحله تعداد زنده و موارد گذشته از SLA را نشان می‌دهد.</p>
         <div className="process-map">
           {steps.map((step, index) => (
             <Link key={step.id} href={step.href} className="card process-step">

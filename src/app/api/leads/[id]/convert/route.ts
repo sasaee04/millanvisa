@@ -2,7 +2,7 @@ import { isUuid, staffActor, withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { convertLead } from "@/lib/intake_public";
 import { currentRole } from "@/lib/os";
-import { can } from "@/lib/roles";
+import { can } from "@/lib/access_check";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;

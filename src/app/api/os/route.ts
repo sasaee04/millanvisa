@@ -4,7 +4,7 @@ import { sql } from "@/lib/db";
 import { currentRole, financeSummary, listCompanies, listContacts, listStaff, listTasks, searchAll, staleLeads, campaignRoi } from "@/lib/os";
 import { integrationStatuses } from "@/lib/integrations";
 import { runAutomations } from "@/lib/automation";
-import { can, canAny } from "@/lib/roles";
+import { can, canAny } from "@/lib/access_check";
 
 export async function GET(request: Request) {
   return withStaff(request, async (staff) => {

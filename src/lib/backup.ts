@@ -39,6 +39,19 @@ const TABLES = [
   "inbox_messages",
   "kb_articles",
   "audit_log",
+  "org_units",
+  "access_roles",
+  "role_permissions",
+  "staff_role_assignments",
+  "process_defs",
+  "process_versions",
+  "form_defs",
+  "form_versions",
+  "cartable_tasks",
+  "cartable_events",
+  "service_cards",
+  "document_archive",
+  "legal_dues",
 ];
 
 function encodeRow(row: Record<string, unknown>) {

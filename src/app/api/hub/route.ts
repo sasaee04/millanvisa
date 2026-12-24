@@ -7,7 +7,7 @@ import { integrationStatuses, sendSmsDemoOrLive } from "@/lib/integrations";
 import { loadAds, loadGa4 } from "@/lib/google";
 import { publishMeta, sendTelegram } from "@/lib/channels";
 import { generateGemini } from "@/lib/gemini";
-import { can } from "@/lib/roles";
+import { can } from "@/lib/access_check";
 import { currentRole } from "@/lib/os";
 
 export async function GET(request: Request) {

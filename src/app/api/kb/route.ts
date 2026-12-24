@@ -3,7 +3,7 @@ import { withStaff, staffActor } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { currentRole } from "@/lib/os";
-import { canAny } from "@/lib/roles";
+import { canAny } from "@/lib/access_check";
 import { listKb } from "@/lib/kb";
 import { writeAudit } from "@/lib/audit";
 

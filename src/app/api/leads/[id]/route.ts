@@ -13,7 +13,7 @@ import {
   nextCaseCode,
 } from "@/lib/queries";
 import { currentRole } from "@/lib/os";
-import { can } from "@/lib/roles";
+import { can } from "@/lib/access_check";
 
 const FIELDS = [
   "full_name",
@@ -56,6 +56,8 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     if (!isUuid(id)) return json({ error: "شناسه نامعتبر" }, 400);
     const lead = await getLead(id);
     if (!lead) return json({ error: "سرنخ پیدا نشد" }, 404);
+    const { recordInScope } = await import("@/lib/access");
+    if (!(await recordInScope({ assigneeId: lead.assignee_id, ownerName: lead.owner_name }))) return json({ error: "این سرنخ در دامنه دسترسی شما نیست" }, 403);
     const [activities, outputs, relatedCase] = await Promise.all([
       listActivities(id),
       listAiOutputs(id),
@@ -73,6 +75,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (!isUuid(id)) return json({ error: "شناسه نامعتبر" }, 400);
     const lead = await getLead(id);
     if (!lead) return json({ error: "سرنخ پیدا نشد" }, 404);
+    const { recordInScope } = await import("@/lib/access");
+    if (!(await recordInScope({ assigneeId: lead.assignee_id, ownerName: lead.owner_name }))) return json({ error: "این سرنخ در دامنه دسترسی شما نیست" }, 403);
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
     if (!body) return json({ error: "بدنه نامعتبر است" }, 400);
 
@@ -84,7 +88,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (typeof next.source === "string" && !SOURCES.some((s) => s.id === next.source)) delete next.source;
     if (typeof next.service === "string" && next.service && !SERVICES.some((s) => s.id === next.service)) delete next.service;
     if (typeof next.country === "string" && next.country && !COUNTRIES.some((s) => s.id === next.country)) delete next.country;
-    if (typeof next.stage === "string" && !STAGES.some((s) => s.id === next.stage)) delete next.stage;
+    if (typeof next.stage === "string") {
+      const { stageAllowed } = await import("@/lib/access");
+      if (!(await stageAllowed(next.stage, lead.service))) delete next.stage;
+    }
     if ("ai_consent" in next) next.ai_consent = Boolean(next.ai_consent);
     if ("score" in next) next.score = next.score === null || next.score === "" ? null : Number(next.score);
     if ("age" in next) next.age = next.age === null || next.age === "" ? null : Number(next.age);
@@ -129,6 +136,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         actor: staffActor(staff),
         kind: "stage",
         summary: `مرحله از ${labelOf(STAGES, lead.stage)} به ${labelOf(STAGES, String(next.stage))} تغییر کرد`,
+      });
+      const { openCartableForStage } = await import("@/lib/cartable");
+      await openCartableForStage({
+        leadId: id,
+        stage: String(next.stage),
+        service: lead.service,
+        title: `کار مرحله ${lead.full_name}`,
       });
       if (["contract", "documents", "embassy", "approved"].includes(String(next.stage))) {
         const existing = await getCaseByLead(id);

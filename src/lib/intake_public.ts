@@ -32,21 +32,40 @@ export function canonicalPhone(value: string) {
   return phone;
 }
 
+async function applyFormSchema(processKey: string, fallback: CatalogRow["form_schema"]) {
+  const form = await sqlOne<{ schema_json: { title?: string; fields?: { key: string; label: string; type: string; required?: boolean; options?: string[]; showIf?: { field: string; equals: string } | null; validation?: { pattern?: string } }[] } | string }>(
+    `select schema_json from form_defs
+     where attach_apply = true and (attach_service = $1 or attach_service is null)
+     order by case when attach_service = $1 then 0 else 1 end, updated_at desc
+     limit 1`,
+    [processKey],
+  ).catch(() => null);
+  if (!form) return fallback;
+  const schema = typeof form.schema_json === "string" ? JSON.parse(form.schema_json) as { fields?: unknown[] } : form.schema_json;
+  return schema?.fields ? { fields: schema.fields as NonNullable<Exclude<CatalogRow["form_schema"], string>["fields"]> } : fallback;
+}
+
 export async function listCatalog(activeOnly = true) {
   const rows = activeOnly
     ? await sql<CatalogRow>("select * from service_catalog where active = true order by name")
     : await sql<CatalogRow>("select * from service_catalog order by name");
-  return rows.map((row) => ({ ...row, form_schema: schemaOf(row) }));
+  const out = [];
+  for (const row of rows) out.push({ ...row, form_schema: await applyFormSchema(row.process_key, schemaOf(row)) });
+  return out;
 }
 
 export async function getCatalogByKey(processKey: string) {
   const row = await sqlOne<CatalogRow>("select * from service_catalog where process_key = $1 and active = true", [processKey]);
-  return row ? { ...row, form_schema: schemaOf(row) } : null;
+  if (!row) return null;
+  return { ...row, form_schema: await applyFormSchema(row.process_key, schemaOf(row)) };
 }
 
 async function nextTrackingCode() {
   const year = todayJalali().slice(0, 4).replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
-  const prefix = `REQ-${year}-`;
+  const patternRow = await sqlOne<{ numbering: { tracking?: string } | string | null }>("select numbering from app_settings where id = 1").catch(() => null);
+  const numbering = typeof patternRow?.numbering === "string" ? JSON.parse(patternRow.numbering) as { tracking?: string } : patternRow?.numbering;
+  const pattern = numbering?.tracking || "REQ-{year}-{n}";
+  const prefix = pattern.replace("{year}", year).replace("{n}", "");
   const row = await sqlOne<{ n: number }>("select count(*)::int as n from service_requests where tracking_code like $1", [`${prefix}%`]);
   let n = (row?.n ?? 0) + 1;
   for (let i = 0; i < 20; i++) {
@@ -74,11 +93,19 @@ export async function applyForService(input: {
   if (!/^09\d{9}$/.test(mobile)) return { ok: false as const, error: "شماره همراه نامعتبر است", status: 400 };
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false as const, error: "ایمیل نامعتبر است", status: 400 };
 
-  const fields = (schemaOf(catalog) as { fields?: { key: string; required?: boolean }[] }).fields ?? [];
+  const fields = (schemaOf(catalog) as { fields?: { key: string; required?: boolean; validation?: { pattern?: string }; showIf?: { field: string; equals: string } | null }[] }).fields ?? [];
   const form: Record<string, string> = {};
   for (const field of fields) {
+    if (field.showIf?.field && String(input.formData[field.showIf.field] ?? "") !== field.showIf.equals) continue;
     const value = String(input.formData[field.key] ?? "").trim().slice(0, 400);
     if (field.required && !value) return { ok: false as const, error: `فیلد ${(field as { label?: string }).label ?? field.key} لازم است`, status: 400 };
+    if (value && field.validation?.pattern) {
+      try {
+        if (!new RegExp(field.validation.pattern).test(value)) return { ok: false as const, error: `مقدار ${(field as { label?: string }).label ?? field.key} معتبر نیست`, status: 400 };
+      } catch {
+        return { ok: false as const, error: "الگوی اعتبارسنجی فرم نامعتبر است", status: 400 };
+      }
+    }
     if (value) form[field.key] = value;
   }
 

@@ -4,10 +4,22 @@ import { addActivity, getLead, nextLeadCode } from "./queries";
 import { fallbackParse } from "./parse-fallback";
 import { normalizePhone } from "./format";
 
-type StaffAccess = { realRole: string; role: string; owner: boolean };
+type StaffAccess = {
+  realRole: string;
+  role: string;
+  owner: boolean;
+  staffId: string | null;
+  staffName: string;
+  orgUnitId: string | null;
+  preview: boolean;
+};
 type StaffRef = { email: string; name: string; sub?: string; userId?: number; kind?: string; ownerUserId?: number };
 
-const KNOWN = { admin: 1, sales_manager: 1, consultant: 1, accountant: 1, marketing: 1, viewer: 1 };
+async function knownRole(role: string) {
+  if (["admin", "sales_manager", "consultant", "accountant", "marketing", "viewer"].includes(role)) return true;
+  const row = await sqlOne<{ id: string }>("select id from access_roles where id = $1", [role]).catch(() => null);
+  return Boolean(row);
+}
 
 async function ownerRecord() {
   return sqlOne<{ owner_sub: string | null; owner_email: string | null; owner_user_id: number | null }>(
@@ -52,19 +64,27 @@ async function promoteOwner(staff: StaffRef) {
   );
 }
 
-type StaffRow = { id: string; email: string | null; role: string; preview_role: string | null; active: boolean };
+type StaffRow = {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  role: string;
+  preview_role: string | null;
+  active: boolean;
+  org_unit_id: string | null;
+};
 
 async function findStaff(staff: StaffRef) {
   if (staff.sub) {
     const bySub = await sqlOne<StaffRow>(
-      "select id, email, role, preview_role, active from staff_members where identity_sub = $1",
+      "select id, email, full_name, role, preview_role, active, org_unit_id from staff_members where identity_sub = $1",
       [staff.sub],
     );
     if (bySub) return bySub;
   }
   if (staff.userId && staff.userId > 0) {
     const byUser = await sqlOne<StaffRow>(
-      "select id, email, role, preview_role, active from staff_members where identity_user_id = $1",
+      "select id, email, full_name, role, preview_role, active, org_unit_id from staff_members where identity_user_id = $1",
       [staff.userId],
     );
     if (byUser) return byUser;
@@ -72,7 +92,7 @@ async function findStaff(staff: StaffRef) {
   const email = staff.email.trim().toLowerCase();
   if (!email) return null;
   return sqlOne<StaffRow>(
-    "select id, email, role, preview_role, active from staff_members where lower(email) = $1",
+    "select id, email, full_name, role, preview_role, active, org_unit_id from staff_members where lower(email) = $1",
     [email],
   );
 }
@@ -91,7 +111,11 @@ async function bindIdentity(staff: StaffRef, staffId: string) {
 
 export async function staffAccess(staff: StaffRef): Promise<StaffAccess> {
   const email = staff.email.trim().toLowerCase();
-  if (!email && !staff.sub) return { realRole: "viewer", role: "viewer", owner: false };
+  if (!email && !staff.sub) {
+    return { realRole: "viewer", role: "viewer", owner: false, staffId: null, staffName: staff.name, orgUnitId: null, preview: false };
+  }
+  const { ensureAdminSeed } = await import("./access");
+  await ensureAdminSeed().catch(() => undefined);
 
   const owner = await ownerRecord();
   let row = await findStaff(staff);
@@ -143,11 +167,30 @@ export async function staffAccess(staff: StaffRef): Promise<StaffAccess> {
     row = await findStaff(staff);
   }
 
-  const realRole = isOwner ? "admin" : row?.active && row.role in KNOWN ? row.role : "viewer";
+  const storedRole = row?.role ?? "viewer";
+  const realRole = isOwner ? "admin" : row?.active && (await knownRole(storedRole)) ? storedRole : "viewer";
   // پیش‌نمایش نقش فقط برای آزمایش است و نباید مالک را از CRM قفل کند.
-  const preview = !isOwner && realRole === "admin" && row?.preview_role ? row.preview_role : null;
-  const role = preview && preview in KNOWN ? preview : realRole;
-  return { realRole, role, owner: isOwner };
+  const previewRole = !isOwner && realRole === "admin" && row?.preview_role ? row.preview_role : null;
+  const preview = Boolean(previewRole && (await knownRole(previewRole)));
+  const role = preview && previewRole ? previewRole : realRole;
+  if (row?.id) {
+    await sql(
+      `update staff_members
+       set last_activity_at = now(),
+           last_login_at = case when last_login_at is null or last_login_at < now() - interval '30 minutes' then now() else last_login_at end
+       where id = $1`,
+      [row.id],
+    ).catch(() => undefined);
+  }
+  return {
+    realRole,
+    role,
+    owner: isOwner,
+    staffId: row?.id ?? null,
+    staffName: row?.full_name || staff.name,
+    orgUnitId: row?.org_unit_id ?? null,
+    preview,
+  };
 }
 
 export async function currentRole(staff: StaffRef) {

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { can } from "@/lib/roles";
+import { can } from "@/lib/access_check";
 import { currentRole } from "@/lib/os";
 
 export async function POST(request: Request) {
@@ -67,7 +67,8 @@ export async function POST(request: Request) {
         : null;
       const total = quote?.total_eur ?? 0;
       const id = randomUUID();
-      const code = `INV-${Date.now().toString().slice(-4)}`;
+      const { nextInvoiceCode } = await import("@/lib/queries");
+      const code = await nextInvoiceCode();
       await sql(
         "insert into invoices (id, code, lead_id, contract_id, title, status, total_eur, paid_eur, due_at, is_sample) values ($1,$2,$3,$4,$5,'open',$6,0, now() + interval '7 days', false)",
         [id, code, contract.lead_id, contract.id, `فاکتور ${contract.title}`, total],

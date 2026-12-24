@@ -20,6 +20,7 @@ import type { Lead } from "@/lib/types";
 
 export default function PipelinePage() {
   const [leads, setLeads] = useState<Lead[]>([]);
+  const [stages, setStages] = useState<{ id: string; label: string; hint: string }[]>([...STAGES]);
   const [error, setError] = useState("");
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -29,6 +30,8 @@ export default function PipelinePage() {
   async function load() {
     const data = await api<{ leads: Lead[] }>("/api/leads");
     setLeads(data.leads);
+    const flow = await api<{ stages: { id: string; label: string; hint: string }[] }>("/api/processes");
+    if (flow.stages?.length) setStages(flow.stages);
   }
 
   useEffect(() => {
@@ -49,7 +52,7 @@ export default function PipelinePage() {
   async function onDragEnd(event: DragEndEvent) {
     const leadId = String(event.active.id);
     const stage = event.over ? String(event.over.id) : "";
-    if (!stage || !STAGES.some((s) => s.id === stage)) return;
+    if (!stage || !stages.some((s) => s.id === stage)) return;
     const lead = leads.find((l) => l.id === leadId);
     if (!lead || lead.stage === stage) return;
     setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, stage } : l)));
@@ -72,8 +75,8 @@ export default function PipelinePage() {
       {error ? <div className="banner">{error}</div> : null}
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
         <div className="kanban">
-          {STAGES.map((stage) => (
-            <Column key={stage.id} id={stage.id} title={stage.label} hint={stage.hint} leads={leads.filter((l) => l.stage === stage.id)} />
+          {stages.map((stage) => (
+            <Column key={stage.id} id={stage.id} title={stage.label} hint={stage.hint} leads={leads.filter((l) => l.stage === stage.id)} stages={stages} />
           ))}
         </div>
       </DndContext>
@@ -81,7 +84,7 @@ export default function PipelinePage() {
   );
 }
 
-function Column({ id, title, hint, leads }: { id: string; title: string; hint: string; leads: Lead[] }) {
+function Column({ id, title, hint, leads, stages }: { id: string; title: string; hint: string; leads: Lead[]; stages: { id: string; label: string }[] }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   const total = leads.reduce((sum, lead) => sum + (lead.estimated_value_eur ?? 0), 0);
   const weighted = Math.round(leads.reduce((sum, lead) => sum + ((lead.estimated_value_eur ?? 0) * leadProbability(lead)) / 100, 0));
@@ -95,13 +98,13 @@ function Column({ id, title, hint, leads }: { id: string; title: string; hint: s
         ارزش {formatEuro(total)} · وزنی {formatEuro(weighted)}
       </div>
       {leads.map((lead) => (
-        <LeadCard key={lead.id} lead={lead} />
+        <LeadCard key={lead.id} lead={lead} stages={stages} />
       ))}
     </div>
   );
 }
 
-function LeadCard({ lead }: { lead: Lead }) {
+function LeadCard({ lead, stages }: { lead: Lead; stages: { id: string; label: string }[] }) {
   const { attributes, listeners, setNodeRef, transform } = useDraggable({ id: lead.id });
   const style = transform ? { transform: `translate(${transform.x}px, ${transform.y}px)` } : undefined;
   return (
@@ -130,7 +133,7 @@ function LeadCard({ lead }: { lead: Lead }) {
           window.dispatchEvent(new CustomEvent("mv-move-lead", { detail: { id: lead.id, stage } }));
         }}
       >
-        {STAGES.map((stage) => (
+        {stages.map((stage) => (
           <option key={stage.id} value={stage.id}>
             {stage.label}
           </option>

@@ -3,7 +3,7 @@ import { sql } from "./db";
 import { financeSummary, searchAll, staleLeads, campaignRoi } from "./os";
 import { getCase, getLead, listActivities, listLeads } from "./queries";
 import { STAGES, labelOf } from "./catalog";
-import { can, canAny } from "./roles";
+import { can, canAny } from "./access_check";
 import { maskSensitive, maskValue } from "./mask";
 import { enqueueAgentAction, pendingAgentCount } from "./agent_queue";
 import { buildMilanOverview } from "./crm_adapt";

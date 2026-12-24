@@ -2,7 +2,7 @@ import { withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { sqlOne } from "@/lib/db";
 import { currentRole } from "@/lib/os";
-import { can } from "@/lib/roles";
+import { can } from "@/lib/access_check";
 import { idpayLive, recordVerifiedPayment, zarinpalLive } from "@/lib/payments";
 
 export async function GET(_request: Request, context: { params: Promise<{ token: string }> }) {

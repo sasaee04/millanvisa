@@ -2,7 +2,7 @@ import { withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { runAssistant } from "@/lib/assistant";
 import { currentRole } from "@/lib/os";
-import { canAny } from "@/lib/roles";
+import { canAny } from "@/lib/access_check";
 
 export async function POST(request: Request) {
   return withStaff(

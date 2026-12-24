@@ -3,7 +3,7 @@ import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { addActivity, getCase } from "@/lib/queries";
 import { currentRole } from "@/lib/os";
-import { can } from "@/lib/roles";
+import { can } from "@/lib/access_check";
 
 export async function PATCH(request: Request) {
   return withStaff(request, async (staff) => {

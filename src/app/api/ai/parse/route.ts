@@ -5,7 +5,7 @@ import { fallbackParse } from "@/lib/parse-fallback";
 import { PARSE_SYSTEM } from "@/lib/skills";
 import { maskSensitive } from "@/lib/mask";
 import { currentRole } from "@/lib/os";
-import { canAny } from "@/lib/roles";
+import { canAny } from "@/lib/access_check";
 
 export async function POST(request: Request) {
   return withStaff(

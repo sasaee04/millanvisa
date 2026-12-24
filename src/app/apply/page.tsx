@@ -7,7 +7,7 @@ type Service = {
   process_key: string;
   name: string;
   description: string | null;
-  form_schema: { fields?: { key: string; label: string; type: string; required?: boolean }[] };
+  form_schema: { fields?: { key: string; label: string; type: string; required?: boolean; options?: string[]; showIf?: { field: string; equals: string } | null }[] };
   is_sample: boolean;
 };
 
@@ -59,13 +59,24 @@ export default function ApplyPage() {
         <label className="field">نام<input value={fullName} onChange={(e) => setFullName(e.target.value)} /></label>
         <label className="field">موبایل<input value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="۰۹۱۲..." /></label>
         <label className="field">ایمیل<input value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        {(service?.form_schema.fields ?? []).map((field) => (
+        {(service?.form_schema.fields ?? []).filter((field) => !field.showIf?.field || form[field.showIf.field] === field.showIf.equals).map((field) => (
           <label key={field.key} className="field">
             {field.label}{field.required ? " *" : ""}
             {field.type === "textarea" ? (
               <textarea value={form[field.key] ?? ""} onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))} />
+            ) : field.type === "select" ? (
+              <select value={form[field.key] ?? ""} onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))}>
+                <option value="">انتخاب کنید</option>
+                {(field.options ?? []).map((option) => <option key={option} value={option}>{option}</option>)}
+              </select>
+            ) : field.type === "boolean" ? (
+              <select value={form[field.key] ?? ""} onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))}>
+                <option value="">—</option>
+                <option value="true">بله</option>
+                <option value="false">خیر</option>
+              </select>
             ) : (
-              <input value={form[field.key] ?? ""} onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))} />
+              <input type={field.type === "number" ? "number" : field.type === "date" ? "text" : "text"} placeholder={field.type === "date" ? "۱۴۰۵/۰۱/۰۱" : undefined} value={form[field.key] ?? ""} onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))} />
             )}
           </label>
         ))}

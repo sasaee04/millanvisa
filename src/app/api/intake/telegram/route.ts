@@ -5,7 +5,7 @@ import { storeInbox } from "@/lib/whatsapp";
 import { pollTelegramLeads } from "@/lib/channels";
 import { runAutomations } from "@/lib/automation";
 import { currentRole } from "@/lib/os";
-import { canAny } from "@/lib/roles";
+import { canAny } from "@/lib/access_check";
 
 export async function POST(request: Request) {
   const url = new URL(request.url);

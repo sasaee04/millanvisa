@@ -12,7 +12,21 @@ export async function withStaff(
     return json({ error: "تعداد درخواست هوش مصنوعی زیاد است. چند دقیقه بعد دوباره تلاش کنید." }, 429);
   }
   try {
-    const response = await handler(staff);
+    const { staffAccess } = await import("./os");
+    const { buildAccess } = await import("./access");
+    const { runWithAccess } = await import("./access_context");
+    const base = await staffAccess(staff);
+    const access = await buildAccess({
+      staffId: base.staffId,
+      staffName: base.staffName,
+      orgUnitId: base.orgUnitId,
+      realRole: base.realRole,
+      role: base.role,
+      owner: base.owner,
+      preview: base.preview,
+      method: request.method,
+    });
+    const response = await runWithAccess(access, () => handler(staff));
     const path = new URL(request.url).pathname;
     if (["POST", "PATCH", "PUT", "DELETE"].includes(request.method) && response.ok && path !== "/api/jobs" && path !== "/api/push") {
       const { writeAudit } = await import("./audit");
@@ -20,7 +34,7 @@ export async function withStaff(
         actor: staffActor(staff),
         action: request.method,
         entity: path,
-        summary: `تغییر در ${path}`,
+        summary: "تغییر در سامانه ثبت شد",
       }).catch(() => undefined);
     }
     return response;

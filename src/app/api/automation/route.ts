@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { can } from "@/lib/roles";
+import { can } from "@/lib/access_check";
 import { currentRole } from "@/lib/os";
 
 const TRIGGERS = new Set(["lead_created", "lead_silent", "missing_docs", "invoice_overdue", "stage_change"]);

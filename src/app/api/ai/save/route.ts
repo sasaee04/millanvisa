@@ -2,7 +2,7 @@ import { isUuid, withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { currentRole } from "@/lib/os";
-import { can } from "@/lib/roles";
+import { can } from "@/lib/access_check";
 
 export async function POST(request: Request) {
   return withStaff(request, async (staff) => {

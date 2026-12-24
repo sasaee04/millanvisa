@@ -3,7 +3,7 @@ import { json } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { createTask, currentRole, listTasks } from "@/lib/os";
 import { addActivity } from "@/lib/queries";
-import { canAny } from "@/lib/roles";
+import { canAny } from "@/lib/access_check";
 
 async function allowTasks(staff: { email: string; name: string }) {
   const role = await currentRole(staff);

@@ -24,6 +24,7 @@ import {
   ScrollText,
   Workflow,
   ClipboardCheck,
+  ShieldCheck,
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { COUNTRIES, SERVICES, SOURCES, countriesForService, labelOf } from "@/lib/catalog";
@@ -65,6 +66,7 @@ const NAV = [
   { href: "/today", label: "وظایف / کار امروز", icon: Users, group: "CRM" },
   { href: "/tasks", label: "فهرست وظایف", icon: FolderOpen, group: "CRM" },
   { href: "/processes", label: "فرایند سرنخ تا مشتری", icon: Workflow, group: "فرایندها" },
+  { href: "/cartable", label: "کارتابل", icon: ClipboardCheck, group: "فرایندها" },
   { href: "/approvals", label: "صف تأیید", icon: ClipboardCheck, group: "فرایندها" },
   { href: "/catalog", label: "کاتالوگ خدمات", icon: BookOpen, group: "فرایندها" },
   { href: "/automation", label: "اتوماسیون / قوانین", icon: Settings, group: "فرایندها" },
@@ -81,17 +83,28 @@ const NAV = [
   { href: "/seo", label: "سئو", icon: FileSearch, group: "" },
   { href: "/privacy", label: "حریم خصوصی", icon: Shield, group: "" },
   { href: "/settings", label: "تنظیمات", icon: Settings, group: "" },
+  { href: "/admin", label: "نمای کلی مدیریت", icon: ShieldCheck, group: "پنل مدیریت" },
+  { href: "/admin/users", label: "کاربران", icon: Users, group: "پنل مدیریت" },
+  { href: "/admin/roles", label: "نقش‌ها و دسترسی‌ها", icon: Shield, group: "پنل مدیریت" },
+  { href: "/admin/org", label: "ساختار سازمانی", icon: Users, group: "پنل مدیریت" },
+  { href: "/admin/processes", label: "تعریف فرایند", icon: Workflow, group: "پنل مدیریت" },
+  { href: "/admin/forms", label: "فرم‌ساز", icon: ClipboardPaste, group: "پنل مدیریت" },
+  { href: "/admin/cartable", label: "کارتابل مدیریت", icon: ClipboardCheck, group: "پنل مدیریت" },
+  { href: "/admin/cards", label: "شناسنامه و مستندات", icon: BookOpen, group: "پنل مدیریت" },
+  { href: "/admin/contracts", label: "قراردادها و سررسیدها", icon: FileSearch, group: "پنل مدیریت" },
+  { href: "/admin/reports", label: "گزارش‌ساز", icon: BarChart3, group: "پنل مدیریت" },
+  { href: "/admin/settings", label: "تنظیمات سامانه", icon: Settings, group: "پنل مدیریت" },
 ];
 
 type Me = {
-  staff: { name: string; email: string; role?: string; roleLabel?: string; owner?: boolean };
+  staff: { name: string; email: string; role?: string; roleLabel?: string; owner?: boolean; adminPanel?: boolean; menus?: string[] };
   gemini: { configured: boolean; model: string; missingMessage: string | null };
 };
 
 const ROLE_NAV: Record<string, string[]> = {
   admin: NAV.map((item) => item.href),
-  sales_manager: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/approvals", "/catalog", "/booking", "/portals", "/inbox", "/cases", "/documents", "/finance", "/kb", "/reports", "/audit", "/automation", "/intake", "/privacy", "/settings"],
-  consultant: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/approvals", "/catalog", "/booking", "/portals", "/inbox", "/cases", "/documents", "/kb", "/privacy"],
+  sales_manager: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/cartable", "/approvals", "/catalog", "/booking", "/portals", "/inbox", "/cases", "/documents", "/finance", "/kb", "/reports", "/audit", "/automation", "/intake", "/privacy", "/settings"],
+  consultant: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/cartable", "/approvals", "/catalog", "/booking", "/portals", "/inbox", "/cases", "/documents", "/kb", "/privacy"],
   accountant: ["/", "/today", "/finance", "/reports", "/privacy", "/settings"],
   marketing: ["/", "/today", "/inbox", "/intake", "/marketing", "/seo", "/kb", "/reports", "/privacy", "/settings"],
   viewer: ["/", "/privacy"],
@@ -160,9 +173,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (bare) return <>{children}</>;
 
   const roleReady = Boolean(me?.staff.role);
-  const allowed = roleReady ? (ROLE_NAV[me?.staff.role ?? "viewer"] ?? ROLE_NAV.viewer) : [];
-  const nav = NAV.filter((item) => allowed.includes(item.href));
-  const pathAllowed = !roleReady || allowed.some((href) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`)));
+  const allowed = roleReady ? (me?.staff.menus?.length ? me.staff.menus : (ROLE_NAV[me?.staff.role ?? "viewer"] ?? ROLE_NAV.viewer)) : [];
+  const nav = NAV.filter((item) => allowed.includes(item.href) || (item.href === "/admin" && me?.staff.adminPanel));
+  const pathAllowed = !roleReady || allowed.some((href) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`))) || (Boolean(me?.staff.adminPanel) && pathname.startsWith("/admin"));
 
   function toggleTheme() {
     const next = !dark;

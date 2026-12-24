@@ -111,6 +111,8 @@ html.dark .btn { color: #2a1c1f; }
 .btn.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
 .btn.ghost { background: rgba(112,40,56,.08); color: var(--brand); }
 .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+html.dark .btn:disabled { opacity: .85; }
+html.dark .btn.secondary:disabled { color: #f6ece6; border-color: rgba(255,255,255,.4); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   border: 1px solid var(--line); background: transparent; color: var(--ink);

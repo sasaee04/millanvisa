@@ -2,7 +2,7 @@ import { withStaff } from "@/lib/api";
 import { json } from "@/lib/auth";
 import { dashboardStats, listActivities, listCases, listLeads } from "@/lib/queries";
 import { currentRole } from "@/lib/os";
-import { can } from "@/lib/roles";
+import { can } from "@/lib/access_check";
 
 const EMPTY = {
   stats: {

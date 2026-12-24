@@ -5,7 +5,7 @@ import { sql } from "@/lib/db";
 export async function GET(request: Request) {
   return withStaff(request, async (staff) => {
     const { currentRole } = await import("@/lib/os");
-    const { can } = await import("@/lib/roles");
+    const { can } = await import("@/lib/access_check");
     const role = await currentRole(staff);
     if (!can(role, "marketing")) return json({ error: "دسترسی بازاریابی ندارید" }, 403);
     const plans = await sql("select id, title, channels, services, output_text, is_sample, created_at from marketing_plans order by created_at desc limit 12");
