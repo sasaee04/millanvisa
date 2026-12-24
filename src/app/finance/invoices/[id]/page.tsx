@@ -7,7 +7,8 @@ import { faWord, formatEuro, formatJalaliLong } from "@/lib/format";
 
 export default function InvoicePrintPage() {
   const params = useParams<{ id: string }>();
-  const [invoice, setInvoice] = useState<{ code: string; title: string; total_eur: number; paid_eur: number; status: string; due_at: string | null } | null>(null);
+  const [invoice, setInvoice] = useState<{ id: string; code: string; title: string; total_eur: number; paid_eur: number; status: string; due_at: string | null } | null>(null);
+  const [payUrl, setPayUrl] = useState("");
   useEffect(() => {
     api<{ invoices: { id: string; code: string; title: string; total_eur: number; paid_eur: number; status: string; due_at: string | null }[] }>("/api/os?view=finance")
       .then((data) => setInvoice(data.invoices.find((row) => row.id === params.id) ?? null));
@@ -27,6 +28,19 @@ export default function InvoicePrintPage() {
       <p>وضعیت: {faWord(invoice.status)}</p>
       <p className="muted">این فاکتور برای چاپ یا ذخیره PDF از مرورگر آماده است.</p>
       <button className="btn" onClick={() => window.print()}>چاپ / PDF</button>
+      {invoice.status !== "paid" ? (
+        <button className="btn secondary" style={{ marginRight: 8 }} onClick={async () => {
+          const link = await api<{ url: string }>("/api/pay", { method: "POST", body: JSON.stringify({ invoiceId: invoice.id, gateway: "zarinpal" }) });
+          setPayUrl(link.url);
+        }}>لینک زرین‌پال</button>
+      ) : null}
+      {invoice.status !== "paid" ? (
+        <button className="btn secondary" style={{ marginRight: 8 }} onClick={async () => {
+          const link = await api<{ url: string }>("/api/pay", { method: "POST", body: JSON.stringify({ invoiceId: invoice.id, gateway: "idpay" }) });
+          setPayUrl(link.url);
+        }}>لینک آیدی‌پی</button>
+      ) : null}
+      {payUrl ? <p><a href={payUrl}>{payUrl}</a></p> : null}
     </div>
   );
 }

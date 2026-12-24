@@ -68,7 +68,10 @@ export async function POST(request: Request) {
         context += "\nتوجه: فقط نام و شماره موجود است.";
       }
 
-      const prompt = buildSkillPrompt(skill, context);
+      const { kbGrounding } = await import("@/lib/kb");
+      const kb = await kbGrounding(lead?.country ?? item?.country, lead?.service ?? item?.service);
+      context += `\nپایگاه دانش:\n${kb}\n`;
+      const prompt = buildSkillPrompt(skill, context, kb);
       let images: { mime: string; data: string }[] | undefined;
       if (skill === "document-review" && item) {
         const docs = await sql<{ mime: string; bytes: Buffer; filename: string }>(

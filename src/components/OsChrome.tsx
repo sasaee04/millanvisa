@@ -10,6 +10,10 @@ const LINKS = [
   { href: "/leads", label: "سرنخ‌ها" },
   { href: "/contacts", label: "مخاطبان" },
   { href: "/tasks", label: "وظایف" },
+  { href: "/booking", label: "رزرو مشاوره" },
+  { href: "/inbox", label: "صندوق پیام" },
+  { href: "/kb", label: "دانش ویزا" },
+  { href: "/reports", label: "گزارش‌ها" },
   { href: "/finance", label: "مالی" },
   { href: "/automation", label: "اتوماسیون" },
   { href: "/marketing", label: "بازاریابی" },
@@ -74,7 +78,7 @@ export function OsChrome() {
     }
   }
 
-  if (pathname.startsWith("/p/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/")) return null;
+  if (pathname.startsWith("/p/") || pathname === "/book" || pathname.startsWith("/pay/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/")) return null;
 
   return (
     <>

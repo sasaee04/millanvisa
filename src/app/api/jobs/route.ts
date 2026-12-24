@@ -8,12 +8,16 @@ import { can } from "@/lib/roles";
 export async function POST(request: Request) {
   return withStaff(request, async (staff) => {
     const role = await currentRole(staff);
-    if (!can(role, "automation")) return json({ skipped: true, results: [] });
+    const { draftDueReminders } = await import("@/lib/booking");
+    const { maybeDailyBackup } = await import("@/lib/backup");
+    const reminders = await draftDueReminders();
+    const backup = await maybeDailyBackup();
+    if (!can(role, "automation")) return json({ skipped: true, results: [], reminders, backup });
     const row = await sqlOne<{ last_automation_at: string | null }>("select last_automation_at from app_settings where id = 1");
     const last = row?.last_automation_at ? new Date(row.last_automation_at).getTime() : 0;
-    if (Date.now() - last < 15 * 60 * 1000) return json({ skipped: true, results: [] });
+    if (Date.now() - last < 15 * 60 * 1000) return json({ skipped: true, results: [], reminders, backup });
     const results = await runAutomations();
     await sql("update app_settings set last_automation_at = now() where id = 1");
-    return json({ skipped: false, results });
+    return json({ skipped: false, results, reminders, backup });
   });
 }

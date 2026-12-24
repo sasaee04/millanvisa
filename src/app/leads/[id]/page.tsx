@@ -19,6 +19,7 @@ export default function LeadDetailPage() {
   const [note, setNote] = useState("");
   const [channel, setChannel] = useState("call");
   const [staff, setStaff] = useState<{ id: string; full_name: string }[]>([]);
+  const [inbox, setInbox] = useState<{ id: string; channel: string; direction: string; body: string; created_at: string }[]>([]);
 
   async function load() {
     const data = await api<{ lead: Lead; activities: Activity[]; relatedCase: CaseRecord | null }>(`/api/leads/${params.id}`);
@@ -27,6 +28,8 @@ export default function LeadDetailPage() {
     setRelatedCase(data.relatedCase);
     const crm = await api<{ staff: { id: string; full_name: string }[] }>("/api/os?view=crm");
     setStaff(crm.staff);
+    const box = await api<{ messages: { id: string; channel: string; direction: string; body: string; created_at: string }[] }>(`/api/inbox?leadId=${params.id}`).catch(() => ({ messages: [] }));
+    setInbox(box.messages);
   }
 
   useEffect(() => {
@@ -207,6 +210,13 @@ export default function LeadDetailPage() {
             {localizeStageWords(item.summary)} <span className="muted">{formatJalali(item.created_at, true)}</span>
           </div>
         ))}
+        <h3>صندوق پیام این مخاطب</h3>
+        {inbox.length ? inbox.map((item) => (
+          <div key={item.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
+            <span className="muted">{item.channel} · {item.direction === "in" ? "ورودی" : "خروجی"} · </span>
+            {item.body} <span className="muted">{formatJalali(item.created_at, true)}</span>
+          </div>
+        )) : <p className="muted">پیامی در صندوق این سرنخ نیست.</p>}
       </div>
     </div>
   );

@@ -21,10 +21,12 @@ type Finance = {
 export default function FinancePage() {
   const [data, setData] = useState<Finance | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   async function load() { setData(await api<Finance>("/api/os?view=finance")); }
   useEffect(() => { load().catch((err) => setError(err.message)); }, []);
   if (error) return <div className="banner">{error}</div>;
   if (!data) return <p className="muted">در حال بارگذاری مالی...</p>;
+
   return (
     <div className="grid">
       <div className="topbar">
@@ -33,6 +35,7 @@ export default function FinancePage() {
           <p className="muted">مبالغ لیست قیمت برآورد نمونه‌اند؛ هزینه خدمات در سایت میلان ویزا منتشر نشده است.</p>
         </div>
       </div>
+      {notice ? <div className="banner">{notice}</div> : null}
       <div className="grid kpis">
         <div className="card"><div className="muted">وصول‌شده</div><strong>{formatEuro(data.revenue)}</strong></div>
         <div className="card"><div className="muted">مطالبات</div><strong>{formatEuro(data.receivables)}</strong></div>
@@ -64,6 +67,26 @@ export default function FinancePage() {
                 <td>
                   <Link href={`/finance/invoices/${row.id}`}>چاپ</Link>
                   {row.status !== "paid" ? (
+                    <button className="btn secondary" style={{ marginRight: 8 }} onClick={async () => {
+                      try {
+                        const link = await api<{ url: string }>("/api/pay", { method: "POST", body: JSON.stringify({ invoiceId: row.id, gateway: "zarinpal" }) });
+                        window.open(link.url, "_blank");
+                      } catch (err) {
+                        setNotice(err instanceof Error ? err.message : "ساخت لینک پرداخت انجام نشد");
+                      }
+                    }}>زرین‌پال</button>
+                  ) : null}
+                  {row.status !== "paid" ? (
+                    <button className="btn secondary" style={{ marginRight: 8 }} onClick={async () => {
+                      try {
+                        const link = await api<{ url: string }>("/api/pay", { method: "POST", body: JSON.stringify({ invoiceId: row.id, gateway: "idpay" }) });
+                        window.open(link.url, "_blank");
+                      } catch (err) {
+                        setNotice(err instanceof Error ? err.message : "ساخت لینک پرداخت انجام نشد");
+                      }
+                    }}>آیدی‌پی</button>
+                  ) : null}
+                  {row.status !== "paid" ? (
                     <button className="btn secondary" style={{ marginRight: 8 }} onClick={async () => { await api("/api/finance", { method: "POST", body: JSON.stringify({ action: "pay", invoiceId: row.id, amount: row.total_eur - row.paid_eur }) }); await load(); }}>ثبت پرداخت</button>
                   ) : null}
                 </td>
@@ -90,7 +113,15 @@ export default function FinancePage() {
           ))}
           <h3>اقساط</h3>
           {(data.installments ?? []).map((row) => (
-            <div key={row.id}>{row.title} · {formatEuro(row.amount_eur)} · {faWord(row.status)} · {formatJalali(row.due_at)}</div>
+            <div key={row.id}>
+              {row.title} · {formatEuro(row.amount_eur)} · {faWord(row.status)} · {formatJalali(row.due_at)}
+              {row.status !== "paid" ? (
+                <button className="btn secondary" style={{ marginRight: 8 }} onClick={async () => {
+                  const link = await api<{ url: string }>("/api/pay", { method: "POST", body: JSON.stringify({ invoiceId: row.invoice_id, installmentId: row.id, gateway: "zarinpal" }) });
+                  window.open(link.url, "_blank");
+                }}>لینک قسط</button>
+              ) : null}
+            </div>
           ))}
           <h3>رسیدها</h3>
           {data.payments.map((row) => (

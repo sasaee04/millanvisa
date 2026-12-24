@@ -17,6 +17,11 @@ import {
   Moon,
   Sun,
   Mic,
+  CalendarDays,
+  Inbox,
+  BookOpen,
+  BarChart3,
+  ScrollText,
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { COUNTRIES, SERVICES, SOURCES, countriesForService, labelOf } from "@/lib/catalog";
@@ -56,9 +61,14 @@ const NAV = [
   { href: "/leads", label: "سرنخ‌ها", icon: Users },
   { href: "/contacts", label: "مخاطبان", icon: Users },
   { href: "/tasks", label: "وظایف", icon: FolderOpen },
+  { href: "/booking", label: "رزرو مشاوره", icon: CalendarDays },
+  { href: "/inbox", label: "صندوق پیام", icon: Inbox },
   { href: "/cases", label: "پرونده‌ها", icon: FolderOpen },
   { href: "/documents", label: "مدارک", icon: FileSearch },
   { href: "/finance", label: "مالی", icon: FileSearch },
+  { href: "/kb", label: "دانش ویزا", icon: BookOpen },
+  { href: "/reports", label: "گزارش‌ها", icon: BarChart3 },
+  { href: "/audit", label: "تغییرات", icon: ScrollText },
   { href: "/automation", label: "اتوماسیون", icon: Settings },
   { href: "/intake", label: "جذب سرنخ", icon: ClipboardPaste },
   { href: "/marketing", label: "بازاریابی", icon: Megaphone },
@@ -74,10 +84,10 @@ type Me = {
 
 const ROLE_NAV: Record<string, string[]> = {
   admin: NAV.map((item) => item.href),
-  sales_manager: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/cases", "/documents", "/finance", "/automation", "/intake", "/privacy", "/settings"],
-  consultant: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/cases", "/documents", "/privacy"],
-  accountant: ["/", "/today", "/finance", "/privacy", "/settings"],
-  marketing: ["/", "/today", "/intake", "/marketing", "/seo", "/privacy", "/settings"],
+  sales_manager: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/booking", "/inbox", "/cases", "/documents", "/finance", "/kb", "/reports", "/audit", "/automation", "/intake", "/privacy", "/settings"],
+  consultant: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/booking", "/inbox", "/cases", "/documents", "/kb", "/privacy"],
+  accountant: ["/", "/today", "/finance", "/reports", "/privacy", "/settings"],
+  marketing: ["/", "/today", "/inbox", "/intake", "/marketing", "/seo", "/kb", "/reports", "/privacy", "/settings"],
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -108,7 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const bare = pathname.startsWith("/p/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/");
+  const bare = pathname.startsWith("/p/") || pathname === "/book" || pathname.startsWith("/pay/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/");
   if (bare) return <>{children}</>;
 
   const allowed = ROLE_NAV[me?.staff.role ?? "consultant"] ?? ROLE_NAV.consultant;

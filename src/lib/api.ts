@@ -12,7 +12,18 @@ export async function withStaff(
     return json({ error: "تعداد درخواست هوش مصنوعی زیاد است. چند دقیقه بعد دوباره تلاش کنید." }, 429);
   }
   try {
-    return await handler(staff);
+    const response = await handler(staff);
+    const path = new URL(request.url).pathname;
+    if (["POST", "PATCH", "PUT", "DELETE"].includes(request.method) && response.ok && path !== "/api/jobs" && path !== "/api/push") {
+      const { writeAudit } = await import("./audit");
+      await writeAudit({
+        actor: staffActor(staff),
+        action: request.method,
+        entity: path,
+        summary: `تغییر در ${path}`,
+      }).catch(() => undefined);
+    }
+    return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : "خطای داخلی";
     return json({ error: message }, 500);

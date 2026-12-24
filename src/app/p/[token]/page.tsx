@@ -14,6 +14,8 @@ export default function PortalPage() {
     checklist: { id: string; person_label: string; item_label: string; status: string }[];
     documents: { id: string; filename: string; kind: string }[];
     contract: { title: string; body: string; status: string } | null;
+    invoices?: { id: string; code: string; title: string; total_eur: number; paid_eur: number; status: string }[];
+    payLinks?: { token: string; invoice_id: string; status: string }[];
   } | null>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
@@ -48,6 +50,31 @@ export default function PortalPage() {
         }} />
         </label>
       </div>
+      <div className="card">
+        <h3>رزرو مشاوره</h3>
+        <p className="muted">زمان آزاد را از صفحه رزرو انتخاب کنید.</p>
+        <a className="btn" href={`/book?portal=${params.token}`}>انتخاب زمان مشاوره</a>
+      </div>
+      {(data.invoices ?? []).length ? (
+        <div className="card">
+          <h3>فاکتورها و پرداخت</h3>
+          {(data.invoices ?? []).map((invoice) => {
+            const link = (data.payLinks ?? []).find((row) => row.invoice_id === invoice.id);
+            return (
+              <div key={invoice.id}>
+                {invoice.code} · {invoice.title} · مانده {Math.max(0, invoice.total_eur - invoice.paid_eur)}
+                {invoice.status !== "paid" ? (
+                  <button className="btn secondary" style={{ marginRight: 8 }} onClick={async () => {
+                    const created = await api<{ url: string }>(`/api/portal/${params.token}`, { method: "POST", body: JSON.stringify({ action: "pay", invoiceId: invoice.id }) });
+                    window.location.href = created.url;
+                  }}>پرداخت</button>
+                ) : null}
+                {link ? <a href={`/pay/${link.token}`}>لینک پرداخت</a> : null}
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
       {data.contract ? (
         <div className="card">
           <h3>{data.contract.title}</h3>

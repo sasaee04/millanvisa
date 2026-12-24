@@ -150,6 +150,17 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     } else {
       await addActivity({ leadId: id, actor: staffActor(staff), kind: "update", summary: "اطلاعات سرنخ به‌روز شد" });
     }
-    return json({ lead: await getLead(id) });
+    const updated = await getLead(id);
+    const { writeAudit } = await import("@/lib/audit");
+    await writeAudit({
+      actor: staffActor(staff),
+      action: "update",
+      entity: "leads",
+      entityId: id,
+      summary: "سرنخ ویرایش شد",
+      before: lead,
+      after: updated,
+    });
+    return json({ lead: updated });
   });
 }

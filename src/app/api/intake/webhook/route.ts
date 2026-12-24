@@ -1,6 +1,7 @@
 import { json } from "@/lib/auth";
 import { createLeadFromIntake } from "@/lib/os";
 import { runAutomations } from "@/lib/automation";
+import { storeInbox } from "@/lib/whatsapp";
 
 export async function POST(request: Request) {
   const expected = process.env.INTAKE_WEBHOOK_TOKEN?.trim() ?? "";
@@ -29,6 +30,16 @@ export async function POST(request: Request) {
     utm_campaign: body.utm_campaign ? String(body.utm_campaign) : undefined,
     utm_content: body.utm_content ? String(body.utm_content) : undefined,
   });
+  const channel = String(body.channel ?? body.source ?? "webhook");
+  if (["sms", "email", "whatsapp", "telegram"].includes(channel) && body.text) {
+    await storeInbox({
+      channel,
+      direction: "in",
+      peer: body.phone ? String(body.phone) : body.email ? String(body.email) : null,
+      leadId: lead.id,
+      body: String(body.text),
+    });
+  }
   await runAutomations("lead_created");
   return json({ ok: true, lead }, 201);
 }

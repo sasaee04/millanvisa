@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { json } from "@/lib/auth";
 import { sql, sqlOne } from "@/lib/db";
+import { createPayLink } from "@/lib/payments";
+import { publicOrigin } from "@/lib/origin";
 import { addActivity, getCase, getLead, listChecklist, listDocuments } from "@/lib/queries";
 
 const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
@@ -20,12 +22,24 @@ export async function GET(_request: Request, context: { params: Promise<{ token:
   const contract = link.contract_id
     ? await sqlOne("select code, title, status, body, signer_name, accepted_at from contracts where id = $1", [link.contract_id])
     : null;
+  const invoices = link.lead_id
+    ? await sql<{ id: string; code: string; title: string; total_eur: number; paid_eur: number; status: string }>(
+        "select id, code, title, total_eur, paid_eur, status from invoices where lead_id = $1 order by created_at desc",
+        [link.lead_id],
+      )
+    : [];
+  const payLinks = await sql<{ token: string; invoice_id: string; status: string }>(
+    "select token, invoice_id, status from payment_intents where invoice_id = any($1::uuid[]) order by created_at desc",
+    [invoices.map((row) => row.id)],
+  );
   return json({
-    lead: lead ? { full_name: lead.full_name, stage: lead.stage } : null,
+    lead: lead ? { full_name: lead.full_name, phone: lead.phone, email: lead.email, stage: lead.stage } : null,
     case: item ? { code: item.code, title: item.title, stage: item.stage, status_note: item.status_note } : null,
     checklist,
     documents: documents.map((d) => ({ id: d.id, filename: d.filename, kind: d.kind })),
     contract,
+    invoices,
+    payLinks,
   });
 }
 
@@ -53,6 +67,22 @@ export async function POST(request: Request, context: { params: Promise<{ token:
     );
     await addActivity({ caseId: link.case_id, leadId: link.lead_id, actor: "متقاضی", kind: "upload", summary: `مدرک ${filename} از صفحه متقاضی بارگذاری شد` });
     return json({ ok: true });
+  }
+  const bodyPeek = contentType.includes("application/json") ? ((await request.clone().json().catch(() => null)) as { action?: string; invoiceId?: string } | null) : null;
+  if (bodyPeek?.action === "pay" && bodyPeek.invoiceId && link.lead_id) {
+    const invoice = await sqlOne<{ id: string; total_eur: number; paid_eur: number; lead_id: string | null }>(
+      "select id, total_eur, paid_eur, lead_id from invoices where id = $1",
+      [bodyPeek.invoiceId],
+    );
+    if (!invoice || invoice.lead_id !== link.lead_id) return json({ error: "فاکتور پیدا نشد" }, 404);
+    const amount = Math.max(0, Number(invoice.total_eur) - Number(invoice.paid_eur));
+    const created = await createPayLink({
+      invoiceId: invoice.id,
+      gateway: "zarinpal",
+      amountEur: amount,
+      origin: publicOrigin(request),
+    });
+    return json(created);
   }
   if (!link.contract_id) return json({ error: "قراردادی برای پذیرش نیست" }, 404);
   const body = (await request.json().catch(() => null)) as { signer_name?: string } | null;

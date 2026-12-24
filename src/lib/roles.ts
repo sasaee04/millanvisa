@@ -10,10 +10,10 @@ export type RoleId = (typeof ROLES)[number]["id"];
 
 const ACCESS: Record<RoleId, string[]> = {
   admin: ["*"],
-  sales_manager: ["crm", "finance_read", "automation", "reports", "intake"],
-  consultant: ["crm", "tasks"],
+  sales_manager: ["crm", "finance_read", "automation", "reports", "intake", "booking", "inbox", "kb"],
+  consultant: ["crm", "tasks", "booking", "inbox", "kb"],
   accountant: ["finance", "reports"],
-  marketing: ["marketing", "intake", "reports"],
+  marketing: ["marketing", "intake", "reports", "inbox", "kb"],
 };
 
 export function can(role: string, area: string) {

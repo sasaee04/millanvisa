@@ -1,6 +1,7 @@
 import { json } from "@/lib/auth";
 import { withStaff } from "@/lib/api";
 import { createLeadFromIntake } from "@/lib/os";
+import { storeInbox } from "@/lib/whatsapp";
 import { pollTelegramLeads } from "@/lib/channels";
 import { runAutomations } from "@/lib/automation";
 import { currentRole } from "@/lib/os";
@@ -23,6 +24,7 @@ export async function POST(request: Request) {
           utm_source: "telegram",
           utm_medium: "bot",
         });
+        await storeInbox({ channel: "telegram", direction: "in", peer: update.from, leadId: lead.id, body: update.text });
         created.push(lead.code);
       }
       if (created.length) await runAutomations("lead_created");
@@ -42,6 +44,13 @@ export async function POST(request: Request) {
     source: "telegram",
     utm_source: "telegram",
     utm_medium: "bot",
+  });
+  await storeInbox({
+    channel: "telegram",
+    direction: "in",
+    peer: body?.message?.from?.first_name || "تلگرام",
+    leadId: lead.id,
+    body: text,
   });
   await runAutomations("lead_created");
   return json({ ok: true, lead });

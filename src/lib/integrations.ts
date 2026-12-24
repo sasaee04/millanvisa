@@ -78,6 +78,32 @@ export function integrationStatuses(): IntegrationStatus[] {
       note: adsLive ? "اتصال Google Ads آماده است." : "حالت نمایشی: برنامه کمپین، متن آگهی و UTM ساخته می‌شود.",
     },
     {
+      id: "zarinpal",
+      label: "زرین‌پال",
+      live: present("ZARINPAL_MERCHANT_ID"),
+      secrets: ["ZARINPAL_MERCHANT_ID"],
+      mode: present("ZARINPAL_MERCHANT_ID") ? "live" : "demo",
+      note: present("ZARINPAL_MERCHANT_ID") ? "پذیرنده زرین‌پال تنظیم شده است." : "حالت نمایشی: لینک پرداخت ساخته می‌شود و پرداخت واقعی انجام نمی‌شود.",
+    },
+    {
+      id: "idpay",
+      label: "آیدی‌پی",
+      live: present("IDPAY_API_KEY"),
+      secrets: ["IDPAY_API_KEY"],
+      mode: present("IDPAY_API_KEY") ? "live" : "demo",
+      note: present("IDPAY_API_KEY") ? "کلید آیدی‌پی تنظیم شده است." : "حالت نمایشی: لینک پرداخت ساخته می‌شود و پرداخت واقعی انجام نمی‌شود.",
+    },
+    {
+      id: "whatsapp",
+      label: "واتس‌اپ بیزنس",
+      live: present("WHATSAPP_TOKEN") && present("WHATSAPP_PHONE_NUMBER_ID"),
+      secrets: ["WHATSAPP_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_APP_SECRET"],
+      mode: present("WHATSAPP_TOKEN") && present("WHATSAPP_PHONE_NUMBER_ID") ? "live" : "demo",
+      note: present("WHATSAPP_TOKEN") && present("WHATSAPP_PHONE_NUMBER_ID")
+        ? "واتس‌اپ کلود آماده است. ارسال پس از تأیید کارشناس انجام می‌شود."
+        : "حالت نمایشی: پیام ورودی در صندوق ثبت می‌شود و ارسال واقعی انجام نمی‌شود.",
+    },
+    {
       id: "webhook",
       label: "وب‌هوک جذب سرنخ",
       live: present("INTAKE_WEBHOOK_TOKEN"),

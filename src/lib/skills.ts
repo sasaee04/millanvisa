@@ -63,9 +63,9 @@ export function skillMeta(id: string) {
   return SKILLS.find((s) => s.id === id) ?? null;
 }
 
-export function buildSkillPrompt(skill: SkillId, context: string) {
+export function buildSkillPrompt(skill: SkillId, context: string, kb = "") {
   return {
-    system: `${SYSTEM}\n\n${TEMPLATES[skill]}`,
+    system: `${SYSTEM}\n\n${TEMPLATES[skill]}\n\nپاسخ را فقط بر پایه مقالات پایگاه دانش زیر بنویس و نام مقاله را ذکر کن. اگر مقاله منبع ندارد بنویس نمونه/نیاز به تأیید.\n${kb}`,
     user: context,
   };
 }

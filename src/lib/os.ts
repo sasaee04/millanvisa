@@ -90,6 +90,8 @@ export async function createTask(input: {
      values ($1,$2,$3,'open',$4,$5,$6,$7,false)`,
     [id, input.title.slice(0, 200), input.kind ?? "followup", input.dueAt ?? null, input.assigneeId ?? null, input.leadId ?? null, input.notes ?? null],
   );
+  const { notifyStaff } = await import("./push");
+  await notifyStaff("وظیفه جدید", input.title).catch(() => undefined);
   return id;
 }
 
@@ -196,6 +198,12 @@ export async function createLeadFromIntake(input: {
     id,
   ]);
   await addActivity({ leadId: id, actor: "جذب سرنخ", kind: "intake", summary: `سرنخ از ${input.channel} ثبت شد` });
+  try {
+    const { notifyStaff } = await import("./push");
+    await notifyStaff("سرنخ جدید", fullName);
+  } catch {
+    /* اعلان اختیاری است */
+  }
   return { id, code, fullName };
 }
 

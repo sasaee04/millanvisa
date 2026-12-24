@@ -62,6 +62,41 @@ export default function SettingsPage() {
           ))}
         </div>
       </div> : null}
+      {realRole === "admin" ? <div className="card">
+        <h3>پشتیبان و بازیابی</h3>
+        <p className="muted">خروجی JSON همه داده‌ها. بازیابی فقط برای مدیر سیستم است. پشتیبان روزانه هنگام کار روزانه ساخته می‌شود.</p>
+        <div className="action-bar">
+          <a className="btn secondary" href="/api/backup">دانلود پشتیبان</a>
+          <button className="btn secondary" onClick={async () => { await api("/api/backup", { method: "POST", body: JSON.stringify({ action: "snapshot" }) }); setSaved("پشتیبان روزانه ذخیره شد"); }}>ساخت پشتیبان الان</button>
+          <label className="btn secondary">
+            بازیابی از فایل
+            <input type="file" hidden accept="application/json" onChange={async (event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              const backup = JSON.parse(await file.text());
+              await api("/api/backup", { method: "POST", body: JSON.stringify({ backup }) });
+              setSaved("بازیابی انجام شد");
+            }} />
+          </label>
+        </div>
+      </div> : null}
+      <div className="card">
+        <h3>اعلان موبایل</h3>
+        <p className="muted">اگر مرورگر پشتیبانی کند، اعلان سرنخ و وظیفه جدید روی دستگاه نصب‌شده می‌آید.</p>
+        <button className="btn secondary" onClick={async () => {
+          if (!("Notification" in window) || !("serviceWorker" in navigator)) { setSaved("این مرورگر اعلان را پشتیبانی نمی‌کند"); return; }
+          const permission = await Notification.requestPermission();
+          if (permission !== "granted") { setSaved("مجوز اعلان داده نشد"); return; }
+          const { publicKey } = await api<{ publicKey: string }>("/api/push");
+          const padding = "=".repeat((4 - (publicKey.length % 4)) % 4);
+          const raw = atob((publicKey + padding).replace(/-/g, "+").replace(/_/g, "/"));
+          const key = Uint8Array.from([...raw].map((char) => char.charCodeAt(0)));
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+          await api("/api/push", { method: "POST", body: JSON.stringify(sub.toJSON()) });
+          setSaved("اعلان فعال شد");
+        }}>فعال‌سازی اعلان</button>
+      </div>
       <div className="card">
         <h3>اتصال‌ها</h3>
         {integrations.map((item) => (
