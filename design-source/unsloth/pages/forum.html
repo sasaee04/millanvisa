@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>انجمن پرسش و پاسخ مهاجران | millanvisa</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <div class="min-h-screen flex">
+        
+        <!-- سایدبار (هماهنگ با پنل کاربری) -->
+        <aside class="hidden lg:flex flex-col w-72 bg-white border-l border-slate-100 p-6 justify-between">
+            <div>
+                <div class="flex items-center gap-3 mb-10 px-2">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-200">
+                        M
+                    </div>
+                    <span class="text-xl font-bold tracking-tight text-slate-900">millan<span class="text-indigo-600">visa</span></span>
+                </div>
+
+                <nav class="space-y-1.5">
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        📊 داشبورد من
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-50 text-indigo-600 font-medium text-sm transition">
+                        💬 انجمن گفتگو و پرسش
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        🎤 شبیه‌ساز مصاحبه AI
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        ⚙️ تنظیمات حساب
+                    </a>
+                </nav>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-red-600 hover:bg-red-50 font-medium text-sm transition">
+                    🚪 خروج از حساب
+                </a>
+            </div>
+        </aside>
+
+        <!-- محتوای اصلی انجمن -->
+        <main class="flex-1 flex flex-col min-w-0">
+            
+            <!-- هدر صفحه -->
+            <header class="h-20 bg-white border-b border-slate-100 px-6 sm:px-8 flex items-center justify-between">
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900">انجمن پرسش و پاسخ مهاجران 💬</h1>
+                    <p class="text-xs text-slate-500">سوالات خود را بپرسید و از تجربیات دیگر مهاجران استفاده کنید.</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <button class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold shadow-md shadow-indigo-100 hover:bg-indigo-700 transition">
+                        + ارسال پرسش جدید
+                    </button>
+                    <div class="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border-2 border-indigo-600">
+                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces" alt="Profile" class="w-full h-full object-cover">
+                    </div>
+                </div>
+            </header>
+
+            <!-- بدنه اصلی -->
+            <div class="p-6 sm:p-8 max-w-5xl w-full mx-auto space-y-6">
+                
+                <!-- فیلتر برچسب‌های انجمن -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-medium shadow-sm transition">همه مباحث</button>
+                    <button class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-medium hover:bg-slate-50 transition">سفارت کانادا</button>
+                    <button class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-medium hover:bg-slate-50 transition">ویزای کاری آلمان</button>
+                    <button class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-medium hover:bg-slate-50 transition">دانشگاه‌ها و فاند</button>
+                </div>
+
+                <!-- لیست تاپیک‌های گفتگو -->
+                <div class="space-y-4">
+                    
+                    <!-- تاپیک اول -->
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 hover:shadow-md transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-2">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 text-[10px] font-semibold">سفارت کانادا</span>
+                                <span class="text-xs text-slate-400">• پرسیده شده توسط مهدی راد</span>
+                            </div>
+                            <h3 class="font-bold text-slate-900 text-sm sm:text-base hover:text-indigo-600 cursor-pointer transition">
+                                مدت زمان انتظار برای پیکاپ ویزای کانادا در آنکارا چقدر است؟
+                            </h3>
+                        </div>
+                        <div class="flex items-center gap-4 text-xs text-slate-500 flex-shrink-0">
+                            <span class="flex items-center gap-1">💬 ۱۴ پاسخ</span>
+                            <span class="flex items-center gap-1">👁️ ۲۳۰ بازدید</span>
+                        </div>
+                    </div>
+
+                    <!-- تاپیک دوم -->
+                    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 hover:shadow-md transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="space-y-2">
+                            <div class="flex items-center gap-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-semibold">ویزای کاری آلمان</span>
+                                <span class="text-xs text-slate-400">• پرسیده شده توسط الهام حسینی</span>
+                            </div>
+                            <h3 class="font-bold text-slate-900 text-sm sm:text-base hover:text-indigo-600 cursor-pointer transition">
+                                بهترین روش برای ترجمه مدارک فنی و حرفه‌ای جهت کارت فرصت آلمان چیست؟
+                            </h3>
+                        </div>
+                        <div class="flex items-center gap-4 text-xs text-slate-500 flex-shrink-0">
+                            <span class="flex items-center gap-1">💬 ۸ پاسخ</span>
+                            <span class="flex items-center gap-1">👁️ ۱۲۰ بازدید</span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+
+</body>
+</html>

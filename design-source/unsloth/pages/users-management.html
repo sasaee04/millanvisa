@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدیریت کاربران و دسترسی‌ها | millanvisa</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+
+    <div class="min-h-screen flex">
+        
+        <!-- سایدبار مدیریت کل -->
+        <aside class="w-72 bg-slate-900 border-r border-slate-800 p-6 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center gap-3 mb-10 px-2">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-500/30">
+                        🛡️
+                    </div>
+                    <div>
+                        <span class="text-base font-bold text-white block">مدیریت سیستم</span>
+                        <span class="text-xs text-indigo-400">کنترل دسترسی‌ها (RBAC)</span>
+                    </div>
+                </div>
+
+                <nav class="space-y-1.5">
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-600/10 text-indigo-400 border border-indigo-500/20 font-medium text-sm transition">
+                        👥 مدیریت کاربران و نقش‌ها
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white font-medium text-sm transition">
+                        🔒 مجوزها و سطح دسترسی
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white font-medium text-sm transition">
+                        📊 گزارشات امنیتی
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white font-medium text-sm transition">
+                        ⚙️ تنظیمات عمومی
+                    </a>
+                </nav>
+            </div>
+
+            <div class="pt-4 border-t border-slate-800">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-red-400 hover:bg-red-500/10 font-medium text-sm transition">
+                    🚪 خروج از مدیریت
+                </a>
+            </div>
+        </aside>
+
+        <!-- محتوای اصلی مدیریت کاربران -->
+        <main class="flex-1 flex flex-col min-w-0 bg-slate-950">
+            
+            <!-- هدر -->
+            <header class="h-20 bg-slate-900/50 backdrop-blur-md border-b border-slate-800 px-6 sm:px-8 flex items-center justify-between">
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-white">مدیریت پیشرفته کاربران و نقش‌ها (User Management) 👥</h1>
+                    <p class="text-xs text-slate-400">کنترل دسترسی کاربران، وکلا، پشتیبانان و مدیران سیستم.</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <button class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 transition">
+                        + افزودن کاربر جدید
+                    </button>
+                </div>
+            </header>
+
+            <!-- بدنه اصلی -->
+            <div class="p-6 sm:p-8 max-w-7xl w-full mx-auto space-y-8">
+                
+                <!-- کارت‌های آماری کاربران -->
+                <div class="grid sm:grid-cols-4 gap-6">
+                    <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-lg">
+                        <span class="text-xs text-slate-400 font-medium">کل کاربران ثبت‌نامی</span>
+                        <div class="text-2xl font-extrabold text-white mt-2">۴,۸۵۰ نفر</div>
+                    </div>
+                    <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-lg">
+                        <span class="text-xs text-slate-400 font-medium">وکلای همکار فعال</span>
+                        <div class="text-2xl font-extrabold text-indigo-400 mt-2">۱۸ نفر</div>
+                    </div>
+                    <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-lg">
+                        <span class="text-xs text-slate-400 font-medium">پشتیبانان سیستم</span>
+                        <div class="text-2xl font-extrabold text-emerald-400 mt-2">۶ نفر</div>
+                    </div>
+                    <div class="bg-slate-900 p-6 rounded-2xl border border-slate-800 shadow-lg">
+                        <span class="text-xs text-slate-400 font-medium">کاربران مسدودشده</span>
+                        <div class="text-2xl font-extrabold text-red-400 mt-2">۳ نفر</div>
+                    </div>
+                </div>
+
+                <!-- جدول مدیریت کاربران -->
+                <div class="bg-slate-900 rounded-3xl border border-slate-800 shadow-xl overflow-hidden">
+                    <div class="p-6 border-b border-slate-800 flex items-center justify-between">
+                        <h3 class="text-base font-bold text-white">لیست اعضای سامانه</h3>
+                        <input type="text" placeholder="جستجوی نام، ایمیل یا نقش..." class="bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 w-64">
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse">
+                            <thead>
+                                <tr class="bg-slate-950/50 border-b border-slate-800 text-xs text-slate-400 font-semibold">
+                                    <th class="py-4 px-6">کاربر</th>
+                                    <th class="py-4 px-6">نقش سیستمی (Role)</th>
+                                    <th class="py-4 px-6">وضعیت حساب</th>
+                                    <th class="py-4 px-6">آخرین فعالیت</th>
+                                    <th class="py-4 px-6 text-center">مدیریت</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800 text-sm">
+                                <tr class="hover:bg-slate-800/50 transition">
+                                    <td class="py-4 px-6 font-medium text-white flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-full bg-indigo-600/20 text-indigo-400 flex items-center justify-center font-bold text-xs">ع‌ر</div>
+                                        <div>
+                                            <div class="text-xs font-bold text-white">علی رضایی</div>
+                                            <div class="text-[10px] text-slate-400">ali.rezaei@example.com</div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6"><span class="px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-xs font-semibold">کاربر / موکل</span></td>
+                                    <td class="py-4 px-6"><span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-semibold">فعال</span></td>
+                                    <td class="py-4 px-6 text-slate-400 text-xs">۲ دقیقه پیش</td>
+                                    <td class="py-4 px-6 text-center">
+                                        <button class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium hover:bg-indigo-600 hover:text-white transition">ویرایش دسترسی</button>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-slate-800/50 transition">
+                                    <td class="py-4 px-6 font-medium text-white flex items-center gap-3">
+                                        <div class="w-8 h-8 rounded-full bg-emerald-600/20 text-emerald-400 flex items-center justify-center font-bold text-xs">د‌س</div>
+                                        <div>
+                                            <div class="text-xs font-bold text-white">دکتر آرش سعیدی</div>
+                                            <div class="text-[10px] text-slate-400">dr.saeidi@millanvisa.com</div>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-6"><span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-semibold">وکیل همکار</span></td>
+                                    <td class="py-4 px-6"><span class="px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-semibold">فعال</span></td>
+                                    <td class="py-4 px-6 text-slate-400 text-xs">نیم ساعت پیش</td>
+                                    <td class="py-4 px-6 text-center">
+                                        <button class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium hover:bg-indigo-600 hover:text-white transition">ویرایش دسترسی</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+
+</body>
+</html>

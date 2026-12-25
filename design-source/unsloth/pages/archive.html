@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>آرشیو مدارک | millanvisa</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <div class="min-h-screen flex">
+        
+        <!-- سایدبار (هماهنگ با پنل کاربری) -->
+        <aside class="hidden lg:flex flex-col w-72 bg-white border-l border-slate-100 p-6 justify-between">
+            <div>
+                <div class="flex items-center gap-3 mb-10 px-2">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-200">
+                        M
+                    </div>
+                    <span class="text-xl font-bold tracking-tight text-slate-900">millan<span class="text-indigo-600">visa</span></span>
+                </div>
+
+                <nav class="space-y-1.5">
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        📊 داشبورد من
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-50 text-indigo-600 font-medium text-sm transition">
+                        📂 آرشیو و نسخه‌های مدارک
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        📄 بارگذاری مدارک
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        ⚙️ تنظیمات حساب
+                    </a>
+                </nav>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-red-600 hover:bg-red-50 font-medium text-sm transition">
+                    🚪 خروج از حساب
+                </a>
+            </div>
+        </aside>
+
+        <!-- محتوای اصلی آرشیو مدارک -->
+        <main class="flex-1 flex flex-col min-w-0">
+            
+            <!-- هدر صفحه -->
+            <header class="h-20 bg-white border-b border-slate-100 px-6 sm:px-8 flex items-center justify-between">
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900">آرشیو و تاریخچه نسخه‌های مدارک 📂</h1>
+                    <p class="text-xs text-slate-500">مشاهده نسخه‌های قبلی و اصلاح‌شده مدارک بارگذاری‌شده در سیستم.</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border-2 border-indigo-600">
+                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces" alt="Profile" class="w-full h-full object-cover">
+                </div>
+            </header>
+
+            <!-- بدنه اصلی -->
+            <div class="p-6 sm:p-8 max-w-5xl w-full mx-auto space-y-8">
+                
+                <!-- کارت نسخه اول (رد شده) -->
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 sm:p-8 space-y-4 opacity-75">
+                    <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-3">
+                            <span class="px-3 py-1 rounded-full bg-red-50 text-red-600 text-xs font-bold">نسخه v1.0 (منقضی شده)</span>
+                            <h3 class="font-bold text-slate-900 text-sm">نامه تمکن مالی بانکی</h3>
+                        </div>
+                        <span class="text-xs text-slate-400">تاریخ آپلود: ۰۱ آذر ۱۴۰۳</span>
+                    </div>
+                    <p class="text-xs text-slate-500 leading-relaxed">
+                        <strong class="text-red-500">دلیل رد توسط وکیل:</strong> تاریخ صدور سند بیش از ۳۰ روز گذشته بود و فاقد مهر برجسته بانک بود.
+                    </p>
+                </div>
+
+                <!-- کارت نسخه دوم (تایید شده - فعلی) -->
+                <div class="bg-white rounded-3xl border-2 border-indigo-100 shadow-sm p-6 sm:p-8 space-y-4">
+                    <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-3">
+                            <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-600 text-xs font-bold">نسخه v2.0 (نسخه فعلی و تاییدشده)</span>
+                            <h3 class="font-bold text-slate-900 text-sm">نامه تمکن مالی بانکی (نسخه اصلاح‌شده)</h3>
+                        </div>
+                        <span class="text-xs text-indigo-600 font-semibold">تاریخ آپلود: ۱۵ آذر ۱۴۰۳</span>
+                    </div>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        <strong class="text-emerald-600">وضعیت:</strong> این نسخه با موفقیت بررسی و تایید نهایی شد و به پرونده سفارت پیوست گردید.
+                    </p>
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>گزارشات بصری و گجت‌ها | millanvisa</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+
+    <div class="min-h-screen flex">
+        
+        <!-- سایدبار -->
+        <aside class="hidden lg:flex flex-col w-72 bg-slate-900 border-r border-slate-800 p-6 justify-between">
+            <div>
+                <div class="flex items-center gap-3 mb-10 px-2">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-500/30">
+                        📊
+                    </div>
+                    <div>
+                        <span class="text-base font-bold text-white block">بخش تحلیل و آمار</span>
+                        <span class="text-xs text-indigo-400">گجت‌ها و نمودارها</span>
+                    </div>
+                </div>
+
+                <nav class="space-y-1.5">
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-600/10 text-indigo-400 border border-indigo-500/20 font-medium text-sm transition">
+                        📈 گجت‌ها و تحلیل زنده
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white font-medium text-sm transition">
+                        🧬 دوقلوی دیجیتال
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white font-medium text-sm transition">
+                        ⚙️ تنظیمات سیستم
+                    </a>
+                </nav>
+            </div>
+
+            <div class="pt-4 border-t border-slate-800">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-red-400 hover:bg-red-500/10 font-medium text-sm transition">
+                    🚪 خروج
+                </a>
+            </div>
+        </aside>
+
+        <!-- محتوای اصلی -->
+        <main class="flex-1 flex flex-col min-w-0 bg-slate-950">
+            
+            <!-- هدر -->
+            <header class="h-20 bg-slate-900/50 backdrop-blur-md border-b border-slate-800 px-6 sm:px-8 flex items-center justify-between">
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-white">گجت‌ها و نمودارهای پیشرفته بصری 📈</h1>
+                    <p class="text-xs text-slate-400">نمایش زنده متریک‌های کلیدی پرونده و وضعیت سیستم با گراف‌های برداری.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-semibold px-3 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400">بروزرسانی لحظه‌ای</span>
+                </div>
+            </header>
+
+            <!-- بدنه اصلی گجت‌ها -->
+            <div class="p-6 sm:p-8 max-w-7xl w-full mx-auto space-y-8">
+                
+                <!-- ردیف اول: گجت‌های آماری با Sparkline سفارشی -->
+                <div class="grid sm:grid-cols-3 gap-6">
+                    
+                    <!-- گجت ۱ -->
+                    <div class="bg-slate-900 p-6 rounded-3xl border border-slate-800 shadow-xl space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-slate-400 font-medium">سرعت پردازش هوش مصنوعی</span>
+                            <span class="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full font-bold">۹۹.۸٪</span>
+                        </div>
+                        <div class="text-3xl font-black text-white">۰.۰۴ ثانیه</div>
+                        <!-- گراف کوچک SVG (اسپارک‌لاین) -->
+                        <div class="h-10 w-full">
+                            <svg class="w-full h-full text-indigo-500" viewBox="0 0 100 30" fill="none">
+                                <path d="M0 25 Q 25 5, 50 20 T 100 10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- گجت ۲ -->
+                    <div class="bg-slate-900 p-6 rounded-3xl border border-slate-800 shadow-xl space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-slate-400 font-medium">شانس موفقیت دوقلوی دیجیتال</span>
+                            <span class="text-[10px] bg-indigo-500/10 text-indigo-400 px-2 py-0.5 rounded-full font-bold">پایدار</span>
+                        </div>
+                        <div class="text-3xl font-black text-emerald-400">۹۱.۴٪</div>
+                        <div class="h-10 w-full">
+                            <svg class="w-full h-full text-emerald-500" viewBox="0 0 100 30" fill="none">
+                                <path d="M0 20 Q 30 25, 60 10 T 100 5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- گجت ۳ -->
+                    <div class="bg-slate-900 p-6 rounded-3xl border border-slate-800 shadow-xl space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-slate-400 font-medium">مدارک تایید شده سفارت</span>
+                            <span class="text-[10px] bg-violet-500/10 text-violet-400 px-2 py-0.5 rounded-full font-bold">کامل</span>
+                        </div>
+                        <div class="text-3xl font-black text-white">۱۲ / ۱۲</div>
+                        <div class="h-10 w-full">
+                            <svg class="w-full h-full text-violet-500" viewBox="0 0 100 30" fill="none">
+                                <path d="M0 15 Q 40 5, 70 15 T 100 2" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- ردیف دوم: نمودارهای دایره‌ای پیشرفت (Circular Gauges) و تحلیل تفکیکی -->
+                <div class="grid lg:grid-cols-12 gap-8">
+                    
+                    <!-- نمودار میله‌ای پیشرفته SVG -->
+                    <div class="lg:col-span-8 bg-slate-900 rounded-3xl border border-slate-800 p-6 sm:p-8 space-y-6">
+                        <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+                            <div>
+                                <h3 class="text-base font-bold text-white">روند تحلیل پویای پرونده</h3>
+                                <p class="text-xs text-slate-400">مقایسه پیشرفت پارامترهای کلیدی در ماه اخیر</p>
+                            </div>
+                            <span class="text-xs bg-indigo-500/10 text-indigo-400 px-3 py-1 rounded-full font-semibold">ماهانه</span>
+                        </div>
+
+                        <!-- نمودار میله‌ای برداری زیبا -->
+                        <div class="grid grid-cols-6 gap-6 items-end h-56 pt-8 px-4 bg-slate-950/50 rounded-2xl border border-slate-800/50">
+                            <div class="flex flex-col items-center gap-2 h-full justify-end">
+                                <span class="text-[10px] text-indigo-400 font-bold">۷۵٪</span>
+                                <div class="w-full bg-indigo-600/30 border border-indigo-500/40 rounded-t-xl h-[75%]"></div>
+                                <span class="text-[10px] text-slate-400">زبان</span>
+                            </div>
+                            <div class="flex flex-col items-center gap-2 h-full justify-end">
+                                <span class="text-[10px] text-emerald-400 font-bold">۹۲٪</span>
+                                <div class="w-full bg-emerald-600/30 border border-emerald-500/40 rounded-t-xl h-[92%]"></div>
+                                <span class="text-[10px] text-slate-400">تحصیل</span>
+                            </div>
+                            <div class="flex flex-col items-center gap-2 h-full justify-end">
+                                <span class="text-[10px] text-violet-400 font-bold">۸۸٪</span>
+                                <div class="w-full bg-violet-600/30 border border-violet-500/40 rounded-t-xl h-[88%]"></div>
+                                <span class="text-[10px] text-slate-400">تمکن</span>
+                            </div>
+                            <div class="flex flex-col items-center gap-2 h-full justify-end">
+                                <span class="text-[10px] text-amber-400 font-bold">۶۵٪</span>
+                                <div class="w-full bg-amber-600/30 border border-amber-500/40 rounded-t-xl h-[65%]"></div>
+                                <span class="text-[10px] text-slate-400">سابقه</span>
+                            </div>
+                            <div class="flex flex-col items-center gap-2 h-full justify-end">
+                                <span class="text-[10px] text-teal-400 font-bold">۹۶٪</span>
+                                <div class="w-full bg-teal-600/30 border border-teal-500/40 rounded-t-xl h-[96%]"></div>
+                                <span class="text-[10px] text-slate-400">سن</span>
+                            </div>
+                            <div class="flex flex-col items-center gap-2 h-full justify-end">
+                                <span class="text-[10px] text-rose-400 font-bold">۸۴٪</span>
+                                <div class="w-full bg-rose-600/30 border border-rose-500/40 rounded-t-xl h-[84%]"></div>
+                                <span class="text-[10px] text-slate-400">تای</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- کارت وضعیت سنجش گجت دایره‌ای -->
+                    <div class="lg:col-span-4 bg-slate-900 rounded-3xl border border-slate-800 p-6 sm:p-8 flex flex-col justify-between text-center">
+                        <div>
+                            <h3 class="text-base font-bold text-white mb-2">سلامت کلی پرونده</h3>
+                            <p class="text-xs text-slate-400 mb-6">بررسی مکانیزم‌های امنیتی و دوقلوی دیجیتال</p>
+                        </div>
+
+                        <!-- گجت دایره‌ای (Circular Gauge Mock) -->
+                        <div class="relative w-40 h-40 mx-auto flex items-center justify-center">
+                            <svg class="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
+                                <path class="text-slate-800" stroke-width="3.8" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                                <path class="text-emerald-400" stroke-dasharray="91, 100" stroke-width="3.8" stroke-linecap="round" stroke="currentColor" fill="none" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span class="text-2xl font-black text-white">۹۱.۴٪</span>
+                                <span class="text-[9px] text-emerald-400 font-semibold">ایده‌آل</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-6 border-t border-slate-800">
+                            <span class="text-[11px] text-slate-400 block">بدون خطای بحرانی در سیستم عصبی</span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+
+</body>
+</html>

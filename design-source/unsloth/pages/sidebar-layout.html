@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>داشبورد با سایدبار کشویی | millanvisa</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+
+    <div class="min-h-screen flex">
+        
+        <!-- 📂 سایدبار کشویی و جمع‌شونده -->
+        <aside id="app-sidebar" class="w-72 bg-slate-900 border-r border-slate-800 p-4 sm:p-6 flex flex-col justify-between transition-all duration-300 ease-in-out relative z-30">
+            <div>
+                <!-- هدر سایدبار و دکمه بستن/باز کردن (Toggle) -->
+                <div class="flex items-center justify-between mb-10 px-2">
+                    <div id="sidebar-logo-container" class="flex items-center gap-3 overflow-hidden transition-all duration-300">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-500/30 flex-shrink-0">
+                            M
+                        </div>
+                        <span class="sidebar-text text-xl font-bold tracking-tight text-white whitespace-nowrap">millan<span class="text-indigo-400">visa</span></span>
+                    </div>
+                    <!-- دکمه ضامن کشویی (Toggle Button) -->
+                    <button onclick="toggleSidebarCollapse()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition focus:outline-none" title="کوچک/بزرگ کردن منو">
+                        ⇄
+                    </button>
+                </div>
+
+                <!-- لینک‌های منو -->
+                <nav class="space-y-1.5">
+                    <a href="#" class="sidebar-link flex items-center gap-3 px-3.5 py-3 rounded-xl bg-indigo-600/10 text-indigo-400 border border-indigo-500/20 font-medium text-sm transition group">
+                        <span class="text-lg flex-shrink-0">📊</span>
+                        <span class="sidebar-text whitespace-nowrap transition-opacity duration-300">داشبورد من</span>
+                    </a>
+                    <a href="#" class="sidebar-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white font-medium text-sm transition group">
+                        <span class="text-lg flex-shrink-0">🧬</span>
+                        <span class="sidebar-text whitespace-nowrap transition-opacity duration-300">دوقلوی دیجیتال AI</span>
+                    </a>
+                    <a href="#" class="sidebar-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white font-medium text-sm transition group">
+                        <span class="text-lg flex-shrink-0">📈</span>
+                        <span class="sidebar-text whitespace-nowrap transition-opacity duration-300">گجت‌ها و نمودارها</span>
+                    </a>
+                    <a href="#" class="sidebar-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white font-medium text-sm transition group">
+                        <span class="text-lg flex-shrink-0">⚙️</span>
+                        <span class="sidebar-text whitespace-nowrap transition-opacity duration-300">تنظیمات سیستم</span>
+                    </a>
+                </nav>
+            </div>
+
+            <!-- بخش پایین سایدبار -->
+            <div class="pt-4 border-t border-slate-800">
+                <a href="#" class="sidebar-link flex items-center gap-3 px-3.5 py-3 rounded-xl text-red-400 hover:bg-red-500/10 font-medium text-sm transition group">
+                    <span class="text-lg flex-shrink-0">🚪</span>
+                    <span class="sidebar-text whitespace-nowrap transition-opacity duration-300">خروج از حساب</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- محتوای اصلی -->
+        <main class="flex-1 flex flex-col min-w-0 bg-slate-950 transition-all duration-300">
+            
+            <!-- هدر بالای صفحه -->
+            <header class="h-20 bg-slate-900/50 backdrop-blur-md border-b border-slate-800 px-6 sm:px-8 flex items-center justify-between">
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-white">داشبورد یکپارچه با سایدبار کشویی 🗂️</h1>
+                    <p class="text-xs text-slate-400">با کلیک روی دکمه ضامن در منو، سایدبار کوچک یا بزرگ می‌شود.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">سیستم فعال</span>
+                </div>
+            </header>
+
+            <!-- بدنه اصلی محتوا -->
+            <div class="p-6 sm:p-8 max-w-7xl w-full mx-auto space-y-8">
+                <div class="bg-slate-900 p-8 rounded-3xl border border-slate-800 shadow-xl space-y-4">
+                    <h2 class="text-xl font-bold text-white">فضای کاری پویا</h2>
+                    <p class="text-sm text-slate-400 leading-relaxed">
+                        این ساختار به کاربر اجازه می‌دهد به دلخواه خود منوی کناری را جمع کند تا حداکثر فضای صفحه را برای کار با نمودارها، فرم‌ها و دوقلوی دیجیتال در اختیار داشته باشد.
+                    </p>
+                </div>
+            </div>
+        </main>
+
+    </div>
+
+    <!-- اسکریپت کنترلر سایدبار کشویی -->
+    <script>
+        let isCollapsed = false;
+
+        function toggleSidebarCollapse() {
+            const sidebar = document.getElementById('app-sidebar');
+            const texts = document.querySelectorAll('.sidebar-text');
+
+            if (isCollapsed) {
+                // بزرگ شدن سایدبار
+                sidebar.classList.remove('w-20');
+                sidebar.classList.add('w-72');
+                texts.forEach(el => {
+                    el.style.opacity = '1';
+                    el.style.display = 'inline';
+                });
+                isCollapsed = false;
+            } else {
+                // کوچک شدن سایدبار (حالت کشویی آیکونی)
+                sidebar.classList.remove('w-72');
+                sidebar.classList.add('w-20');
+                texts.forEach(el => {
+                    el.style.opacity = '0';
+                    setTimeout(() => {
+                        if (isCollapsed) el.style.display = 'none';
+                    }, 200);
+                });
+                isCollapsed = true;
+            }
+        }
+    </script>
+
+</body>
+</html>

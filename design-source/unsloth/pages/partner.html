@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پنل وکلای همکار | millanvisa</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <div class="min-h-screen flex">
+        
+        <!-- سایدبار پنل همکار -->
+        <aside class="hidden lg:flex flex-col w-72 bg-slate-900 text-slate-300 p-6 justify-between">
+            <div>
+                <!-- لوگو -->
+                <div class="flex items-center gap-3 mb-10 px-2">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-500/30">
+                        P
+                    </div>
+                    <div>
+                        <span class="text-base font-bold text-white block">پورتال وکلای همکار</span>
+                        <span class="text-xs text-slate-400">دسترسی تخصصی حقوقی</span>
+                    </div>
+                </div>
+
+                <!-- لینک‌های پنل همکار -->
+                <nav class="space-y-1.5">
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-600 text-white font-medium text-sm transition">
+                        📋 پرونده‌های ارجاعی من
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white font-medium text-sm transition">
+                        💰 کمیسیون‌ها و مالی
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white font-medium text-sm transition">
+                        📅 تقویم مشاوره‌ها
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white font-medium text-sm transition">
+                        ⚙️ تنظیمات پروفایل وکیل
+                    </a>
+                </nav>
+            </div>
+
+            <!-- خروج -->
+            <div class="pt-4 border-t border-slate-800">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-red-400 hover:bg-red-500/10 font-medium text-sm transition">
+                    🚪 خروج از حساب
+                </a>
+            </div>
+        </aside>
+
+        <!-- محتوای اصلی پنل همکار -->
+        <main class="flex-1 flex flex-col min-w-0">
+            
+            <!-- هدر -->
+            <header class="h-20 bg-white border-b border-slate-100 px-6 sm:px-8 flex items-center justify-between">
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900">پرونده‌های ارجاعی من ⚖️</h1>
+                    <p class="text-xs text-slate-500">مدیریت موکلان ارجاع شده و بررسی وضعیت حقوقی پرونده‌ها.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-semibold px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700">دکتر آرش سعیدی (وکیل پایه یک)</span>
+                </div>
+            </header>
+
+            <!-- بدنه اصلی -->
+            <div class="p-6 sm:p-8 max-w-7xl w-full mx-auto space-y-8">
+                
+                <!-- کارت‌های آماری وکیل -->
+                <div class="grid sm:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                        <span class="text-xs text-slate-500 font-medium">پرونده‌های فعال تحت نظارت</span>
+                        <div class="text-2xl font-extrabold text-slate-900 mt-2">۱۲ موکل</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                        <span class="text-xs text-slate-500 font-medium">مشاوره‌های رزرو شده امروز</span>
+                        <div class="text-2xl font-extrabold text-indigo-600 mt-2">۳ جلسه</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                        <span class="text-xs text-slate-500 font-medium">مجموع حق‌الوکاله این ماه</span>
+                        <div class="text-2xl font-extrabold text-emerald-600 mt-2">۴۵,۰۰۰,۰۰۰ تومان</div>
+                    </div>
+                </div>
+
+                <!-- جدول موکلان ارجاعی -->
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="text-base font-bold text-slate-900">لیست موکلان ارجاعی</h3>
+                        <span class="text-xs text-slate-400">آخرین به‌روزرسانی: امروز</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-100 text-xs text-slate-500 font-semibold">
+                                    <th class="py-4 px-6">نام موکل</th>
+                                    <th class="py-4 px-6">نوع درخواست</th>
+                                    <th class="py-4 px-6">وضعیت مدارک</th>
+                                    <th class="py-4 px-6">مرحله پرونده</th>
+                                    <th class="py-4 px-6 text-center">اقدام حقوقی</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-sm">
+                                <tr class="hover:bg-slate-50/50 transition">
+                                    <td class="py-4 px-6 font-medium text-slate-900">علی رضایی</td>
+                                    <td class="py-4 px-6 text-slate-600">ویزای تحصیلی کانادا</td>
+                                    <td class="py-4 px-6"><span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-600 text-xs font-semibold">تایید شده</span></td>
+                                    <td class="py-4 px-6 text-slate-500 text-xs">ارسال به سفارت</td>
+                                    <td class="py-4 px-6 text-center">
+                                        <button class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-600 text-xs font-medium hover:bg-indigo-600 hover:text-white transition">بررسی مدارک</button>
+                                    </td>
+                                </tr>
+                                <tr class="hover:bg-slate-50/50 transition">
+                                    <td class="py-4 px-6 font-medium text-slate-900">زهرا موسوی</td>
+                                    <td class="py-4 px-6 text-slate-600">ویزای کاری آلمان</td>
+                                    <td class="py-4 px-6"><span class="px-3 py-1 rounded-full bg-amber-50 text-amber-600 text-xs font-semibold">در انتظار بازنگری</span></td>
+                                    <td class="py-4 px-6 text-slate-500 text-xs">بررسی قرارداد کاری</td>
+                                    <td class="py-4 px-6 text-center">
+                                        <button class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-600 text-xs font-medium hover:bg-indigo-600 hover:text-white transition">بررسی مدارک</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+
+</body>
+</html>

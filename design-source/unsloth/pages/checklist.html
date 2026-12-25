@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>چک‌لیست وظایف مهاجرتی | millanvisa</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <div class="min-h-screen flex">
+        
+        <!-- سایدبار (هماهنگ با پنل کاربری) -->
+        <aside class="hidden lg:flex flex-col w-72 bg-white border-l border-slate-100 p-6 justify-between">
+            <div>
+                <div class="flex items-center gap-3 mb-10 px-2">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-200">
+                        M
+                    </div>
+                    <span class="text-xl font-bold tracking-tight text-slate-900">millan<span class="text-indigo-600">visa</span></span>
+                </div>
+
+                <nav class="space-y-1.5">
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        📊 داشبورد من
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-50 text-indigo-600 font-medium text-sm transition">
+                        ✅ چک‌لیست وظایف
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        📄 رزومه مهاجرتی من
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        📁 پرونده‌های ویزا
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        ⚙️ تنظیمات حساب
+                    </a>
+                </nav>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-red-600 hover:bg-red-50 font-medium text-sm transition">
+                    🚪 خروج از حساب
+                </a>
+            </div>
+        </aside>
+
+        <!-- محتوای اصلی چک‌لیست -->
+        <main class="flex-1 flex flex-col min-w-0">
+            
+            <!-- هدر صفحه -->
+            <header class="h-20 bg-white border-b border-slate-100 px-6 sm:px-8 flex items-center justify-between">
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900">چک‌لیست قدم‌به‌قدم ویزا ✅</h1>
+                    <p class="text-xs text-slate-500">برای آمادگی کامل پیش از ارسال پرونده به سفارت، این وظایف را تکمیل کنید.</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border-2 border-indigo-600">
+                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces" alt="Profile" class="w-full h-full object-cover">
+                </div>
+            </header>
+
+            <!-- بدنه اصلی -->
+            <div class="p-6 sm:p-8 max-w-5xl w-full mx-auto space-y-8">
+                
+                <!-- نوار پیشرفت کل چک‌لیست -->
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 sm:p-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">وضعیت پیشرفت کل وظایف</h2>
+                            <p class="text-xs text-slate-500">۶ از ۹ وظیفه با موفقیت انجام شده است.</p>
+                        </div>
+                        <span class="text-2xl font-extrabold text-indigo-600">۶۶٪</span>
+                    </div>
+                    <div class="w-full bg-slate-100 h-3 rounded-full overflow-hidden">
+                        <div class="bg-indigo-600 h-full rounded-full w-2/3"></div>
+                    </div>
+                </div>
+
+                <!-- دسته‌بندی کارها -->
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6 sm:p-8 space-y-6">
+                    <h3 class="text-base font-bold text-slate-900 pb-4 border-b border-slate-100">وظایف در انتظار انجام</h3>
+
+                    <div class="space-y-4">
+                        
+                        <!-- کار اول (انجام شده) -->
+                        <label class="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100 cursor-pointer opacity-75">
+                            <input type="checkbox" checked class="w-5 h-5 text-indigo-600 rounded-lg accent-indigo-600">
+                            <div>
+                                <span class="block font-bold text-slate-900 text-sm line-through">ترجمه رسمی مدارک تحصیلی و ریزنمرات</span>
+                                <span class="text-xs text-slate-500">تایید شده توسط دارالترجمه رسمی</span>
+                            </div>
+                        </label>
+
+                        <!-- کار دوم (انجام شده) -->
+                        <label class="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100 cursor-pointer opacity-75">
+                            <input type="checkbox" checked class="w-5 h-5 text-indigo-600 rounded-lg accent-indigo-600">
+                            <div>
+                                <span class="block font-bold text-slate-900 text-sm line-through">دریافت گواهی عدم سوءپیشینه</span>
+                                <span class="text-xs text-slate-500">بارگذاری شده در سیستم</span>
+                            </div>
+                        </label>
+
+                        <!-- کار سوم (انجام نشده - فعال) -->
+                        <label class="flex items-center gap-4 p-4 rounded-2xl bg-indigo-50/40 border-2 border-indigo-200 cursor-pointer">
+                            <input type="checkbox" class="w-5 h-5 text-indigo-600 rounded-lg accent-indigo-600">
+                            <div>
+                                <span class="block font-bold text-slate-900 text-sm">گرفتن وقت انگشت‌نگاری (بیومتریک)</span>
+                                <span class="text-xs text-indigo-600 font-semibold">باید در هفته آینده رزرو شود</span>
+                            </div>
+                        </label>
+
+                        <!-- کار چهارم (انجام نشده) -->
+                        <label class="flex items-center gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-100 cursor-pointer">
+                            <input type="checkbox" class="w-5 h-5 text-indigo-600 rounded-lg accent-indigo-600">
+                            <div>
+                                <span class="block font-bold text-slate-900 text-sm">انجام معاینات پزشکی (Medical Exam)</span>
+                                <span class="text-xs text-slate-500">مخصوص پزشکان معتمد سفارت</span>
+                            </div>
+                        </label>
+
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+
+</body>
+</html>

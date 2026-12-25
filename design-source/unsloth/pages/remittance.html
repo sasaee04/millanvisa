@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حواله‌های ارزی و نرخ ارز | millanvisa</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <div class="min-h-screen flex">
+        
+        <!-- سایدبار (هماهنگ با پنل کاربری) -->
+        <aside class="hidden lg:flex flex-col w-72 bg-white border-l border-slate-100 p-6 justify-between">
+            <div>
+                <div class="flex items-center gap-3 mb-10 px-2">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-200">
+                        M
+                    </div>
+                    <span class="text-xl font-bold tracking-tight text-slate-900">millan<span class="text-indigo-600">visa</span></span>
+                </div>
+
+                <nav class="space-y-1.5">
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        📊 داشبورد من
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-50 text-indigo-600 font-medium text-sm transition">
+                        💸 حواله‌های ارزی و صرافی
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        💳 کیف پول و فاکتورها
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        ⚙️ تنظیمات حساب
+                    </a>
+                </nav>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-red-600 hover:bg-red-50 font-medium text-sm transition">
+                    🚪 خروج از حساب
+                </a>
+            </div>
+        </aside>
+
+        <!-- محتوای اصلی صفحه حواله‌ها -->
+        <main class="flex-1 flex flex-col min-w-0">
+            
+            <!-- هدر صفحه -->
+            <header class="h-20 bg-white border-b border-slate-100 px-6 sm:px-8 flex items-center justify-between">
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900">حواله‌های ارزی و صرافی آنلاین 💸</h1>
+                    <p class="text-xs text-slate-500">پیگیری انتقال وجه بین‌المللی و مشاهده نرخ لحظه‌ای ارزهای مهاجرتی.</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border-2 border-indigo-600">
+                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces" alt="Profile" class="w-full h-full object-cover">
+                </div>
+            </header>
+
+            <!-- بدنه اصلی -->
+            <div class="p-6 sm:p-8 max-w-7xl w-full mx-auto space-y-8">
+                
+                <!-- کارت‌های نرخ لحظه‌ای ارز -->
+                <div class="grid sm:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-slate-500 font-medium">دلار کانادا (CAD)</span>
+                            <div class="text-xl font-extrabold text-slate-900 mt-1">۴۸,۵۰۰ تومان</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 text-xs font-bold">۰.۴٪ +</span>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-slate-500 font-medium">یورو اروپا (EUR)</span>
+                            <div class="text-xl font-extrabold text-slate-900 mt-1">۷۱,۲۰۰ تومان</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 text-xs font-bold">۰.۲٪ +</span>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-slate-500 font-medium">دلار آمریکا (USD)</span>
+                            <div class="text-xl font-extrabold text-slate-900 mt-1">۶۸,۰۰۰ تومان</div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-rose-50 text-rose-600 text-xs font-bold">۰.۱٪ -</span>
+                    </div>
+                </div>
+
+                <!-- جدول پیگیری حواله‌های ارزی -->
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="text-base font-bold text-slate-900">تاریخچه حواله‌های ارزی ثبت‌شده</h3>
+                        <button class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold shadow-md shadow-indigo-100 hover:bg-indigo-700 transition">
+                            + ثبت حواله جدید
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-100 text-xs text-slate-500 font-semibold">
+                                    <th class="py-4 px-6">مقصد و بابت</th>
+                                    <th class="py-4 px-6">مبلغ ارزی</th>
+                                    <th class="py-4 px-6">معادل تومانی</th>
+                                    <th class="py-4 px-6">وضعیت انتقال</th>
+                                    <th class="py-4 px-6 text-center">کد رهگیری</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-sm">
+                                <tr class="hover:bg-slate-50/50 transition">
+                                    <td class="py-4 px-6 font-medium text-slate-900">دانشگاه تورنتو (پرداخت شهریه)</td>
+                                    <td class="py-4 px-6 text-slate-600 font-semibold">۵,۰۰۰ CAD</td>
+                                    <td class="py-4 px-6 text-slate-500 text-xs">۲۴۲,۵۰۰,۰۰۰ تومان</td>
+                                    <td class="py-4 px-6"><span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-600 text-xs font-semibold">واریز شده به حساب مقصد</span></td>
+                                    <td class="py-4 px-6 text-center font-mono text-xs text-indigo-600">TRX-948201</td>
+                                </tr>
+                                <tr class="hover:bg-slate-50/50 transition">
+                                    <td class="py-4 px-6 font-medium text-slate-900">سفارت آلمان (هزینه ویزا)</td>
+                                    <td class="py-4 px-6 text-slate-600 font-semibold">۷۵ EUR</td>
+                                    <td class="py-4 px-6 text-slate-500 text-xs">۵,۳۴۰,۰۰۰ تومان</td>
+                                    <td class="py-4 px-6"><span class="px-3 py-1 rounded-full bg-amber-50 text-amber-600 text-xs font-semibold">در حال انتقال (صرافی)</span></td>
+                                    <td class="py-4 px-6 text-center font-mono text-xs text-indigo-600">TRX-339210</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+
+</body>
+</html>
