@@ -4,8 +4,8 @@
   "description": "سامانه کارشناسان میلان ویزا",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f3f5f9",
-  "theme_color": "#1b365d",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
   "lang": "fa",
   "dir": "rtl",
   "icons": [

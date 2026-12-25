@@ -16,9 +16,13 @@ export default function SettingsPage() {
   const [people, setPeople] = useState<{ id: string; full_name: string; email: string | null; role: string; is_sample: boolean; owner?: boolean }[]>([]);
   const [bpms, setBpms] = useState<{ mode: string; baseUrl: string | null; tokenConfigured: boolean; note: string; secrets: string[]; mappings: { service: string; process_key: string; bpmn_process_key: string }[] } | null>(null);
   const [bpmsUrl, setBpmsUrl] = useState("");
+  const [profile, setProfile] = useState<{ name?: string; email?: string; roleLabel?: string } | null>(null);
 
   useEffect(() => {
-    api<{ staff: { realRole?: string } }>("/api/me").then((data) => setRealRole(data.staff.realRole ?? "viewer"));
+    api<{ staff: { realRole?: string; name?: string; email?: string; roleLabel?: string } }>("/api/me").then((data) => {
+      setRealRole(data.staff.realRole ?? "viewer");
+      setProfile(data.staff);
+    });
     api<{ model: string; geminiConfigured: boolean; missingMessage: string | null }>("/api/settings").then((data) => {
       setModel(data.model);
       setConfigured(data.geminiConfigured);
@@ -47,6 +51,13 @@ export default function SettingsPage() {
         </div>
       </div>
       {message ? <div className="banner">{message}</div> : null}
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>حساب کاربری</h3>
+        <p>نام: {profile?.name ?? "—"}</p>
+        <p>ایمیل: {profile?.email ?? "—"}</p>
+        <p>نقش: {profile?.roleLabel ?? "—"}</p>
+        <p className="muted">ورود و رمز عبور با حساب میزبان انجام می‌شود. این صفحه رمز جداگانه ندارد.</p>
+      </div>
       <div className="card">
         <p>وضعیت کلید: {configured ? "تنظیم شده" : "تنظیم نشده"}</p>
         <div className="chips">

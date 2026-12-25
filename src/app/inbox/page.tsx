@@ -84,20 +84,26 @@ export default function InboxPage() {
         </div>
       </div>
       {groups.map(([name, rows]) => (
-        <div key={name} className="card">
-          <h3>{name}</h3>
-          {rows.map((row) => (
-            <div key={row.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
-              <strong>{CHANNELS.find((item) => item.id === row.channel)?.label ?? row.channel}</strong> · {row.direction === "in" ? "ورودی" : "خروجی"} · {STATUS[row.status] ?? row.status}
-              {row.template_name ? ` · قالب ${TEMPLATES.find((item) => item.id === row.template_name)?.label ?? row.template_name}` : ""}
-              {row.is_sample ? <span className="sample">نمونه</span> : null}
-              <p>{row.body}</p>
-              <div className="muted">{formatJalali(row.created_at, true)}</div>
-              {row.direction === "out" && row.status === "draft" ? (
-                <button className="btn secondary" onClick={async () => { await api("/api/inbox", { method: "PATCH", body: JSON.stringify({ id: row.id, confirm: true }) }); await load(); }}>تأیید ارسال</button>
-              ) : null}
-            </div>
-          ))}
+        <div key={name} className="card" style={{ borderRadius: 16, padding: 0, overflow: "hidden" }}>
+          <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--line)", background: "var(--bg-soft)" }}>
+            <h3 style={{ margin: 0 }}>{name}</h3>
+            <div className="muted">گفتگوی ثبت‌شده در صندوق یکپارچه</div>
+          </div>
+          <div style={{ padding: 20, display: "grid", gap: 12 }}>
+            {rows.map((row) => (
+              <div key={row.id} style={{ display: "flex", justifyContent: row.direction === "out" ? "flex-start" : "flex-end" }}>
+                <div style={{ maxWidth: "80%", padding: 14, borderRadius: 16, background: row.direction === "out" ? "#4f46e5" : "var(--bg-soft)", color: row.direction === "out" ? "#fff" : "inherit" }}>
+                  <div style={{ fontSize: 12, opacity: 0.8 }}>{CHANNELS.find((item) => item.id === row.channel)?.label ?? row.channel} · {STATUS[row.status] ?? row.status}</div>
+                  {row.is_sample ? <span className="sample">نمونه</span> : null}
+                  <p style={{ margin: "6px 0" }}>{row.body}</p>
+                  <div style={{ fontSize: 11, opacity: 0.75 }}>{formatJalali(row.created_at, true)}</div>
+                  {row.direction === "out" && row.status === "draft" ? (
+                    <button className="btn secondary" style={{ marginTop: 8 }} onClick={async () => { await api("/api/inbox", { method: "PATCH", body: JSON.stringify({ id: row.id, confirm: true }) }); await load(); }}>تأیید ارسال</button>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       ))}
     </div>

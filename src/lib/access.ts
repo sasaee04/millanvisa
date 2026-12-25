@@ -45,6 +45,7 @@ export async function ensureAdminSeed() {
     );
     const existing = await sqlOne<{ n: number }>("select count(*)::int as n from role_permissions where role_id = $1", [role.id]);
     if ((existing?.n ?? 0) === 0) await writeDefaultGrants(role.id);
+    else await backfillMissingGrants(role.id);
   }
 
   const staff = await sql<{ id: string; role: string }>("select id, role from staff_members");
@@ -292,6 +293,25 @@ export function leadScopeClause(alias: string, startIndex: number, access: Effec
     clause: ` and (${alias}.assignee_id = $${startIndex} or ${alias}.owner_name = $${startIndex + 1})`,
     params: [access.staffId, access.staffName] as unknown[],
   };
+}
+
+async function backfillMissingGrants(roleId: string) {
+  const grants = DEFAULT_GRANTS[roleId] ?? DEFAULT_GRANTS.viewer;
+  for (const module of MODULES) {
+    const existing = await sqlOne<{ n: number }>(
+      "select count(*)::int as n from role_permissions where role_id = $1 and module = $2",
+      [roleId, module.id],
+    );
+    if ((existing?.n ?? 0) > 0) continue;
+    const allowed = new Set(grants[module.id] ?? []);
+    for (const action of ACTIONS) {
+      await sql(
+        `insert into role_permissions (role_id, module, action, allowed) values ($1,$2,$3,$4)
+         on conflict (role_id, module, action) do nothing`,
+        [roleId, module.id, action.id, allowed.has(action.id)],
+      );
+    }
+  }
 }
 
 async function writeDefaultGrants(roleId: string) {

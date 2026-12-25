@@ -31,6 +31,32 @@ export default function PortalPage() {
       title={data.lead?.full_name ? `سلام ${data.lead.full_name}` : "صفحه متقاضی میلان ویزا"}
       description={data.case?.title ? `${data.case.title}${data.case.status_note ? ` · ${data.case.status_note}` : ""}` : "وضعیت پرونده، مدارک و پرداخت در همین صفحه است."}
     >
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
+        <div className="kpi-tile"><span>مدارک بارگذاری‌شده</span><strong>{(data.documents ?? []).length}</strong></div>
+        <div className="kpi-tile"><span>چک‌لیست انجام‌شده</span><strong style={{ color: "var(--ok)" }}>{data.checklist.filter((row) => row.status === "done" || row.status === "complete" || row.status === "reviewed" || row.status === "received").length} / {data.checklist.length}</strong></div>
+        <div className="kpi-tile"><span>وضعیت کلی</span><strong style={{ color: "var(--brand)", fontSize: 18 }}>{data.case?.stage ? labelOf(STAGES, data.case.stage) : labelOf(STAGES, data.lead?.stage ?? "")}</strong></div>
+      </div>
+      <div className="card">
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
+          <div>
+            <StatusPill>{data.case?.stage ? labelOf(STAGES, data.case.stage) : labelOf(STAGES, data.lead?.stage ?? "")}</StatusPill>
+            <h2 style={{ margin: "8px 0 0" }}>{data.case?.title ?? "پرونده فعال"}</h2>
+          </div>
+        </div>
+        <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", borderTop: "1px solid var(--line)", paddingTop: 16 }}>
+          {[
+            ["ثبت درخواست", Boolean(data.lead)],
+            ["بارگذاری مدارک", (data.documents ?? []).length > 0],
+            ["بررسی کارشناس", ["documents", "embassy", "approved"].includes(data.case?.stage ?? data.lead?.stage ?? "")],
+            ["ارسال به سفارت", ["embassy", "approved"].includes(data.case?.stage ?? "")],
+          ].map(([label, done], index) => (
+            <div key={String(label)} style={{ opacity: done ? 1 : 0.55 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: done ? "var(--ok)" : "var(--muted)" }}>{done ? "انجام شد" : `مرحله ${index + 1}`}</span>
+              <h4 style={{ margin: "4px 0" }}>{label}</h4>
+            </div>
+          ))}
+        </div>
+      </div>
       <div className="card">
         <h3>چک‌لیست مدارک</h3>
         {data.checklist.length ? data.checklist.map((row) => (

@@ -61,7 +61,7 @@ export function Sparkline({ values }: { values: number[] }) {
     .join(" ");
   return (
     <svg className="spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true">
-      <polyline fill="none" stroke="currentColor" strokeWidth="2" points={points} style={{ color: "var(--gold)" }} />
+      <polyline fill="none" stroke="currentColor" strokeWidth="2" points={points} style={{ color: "var(--brand)" }} />
     </svg>
   );
 }
@@ -286,10 +286,29 @@ export function PublicShell({
   return (
     <div className="public-page">
       <header className="public-hero">
-        <div style={{ width: "min(920px, calc(100% - 32px))", margin: "0 auto" }}>
-          <div className="muted" style={{ color: "rgba(247,241,228,.72)" }}>{kicker}</div>
+        <div className="public-bar">
+          <a href="/welcome" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span className="brand-mark">M</span>
+            <strong style={{ fontSize: 20 }}>millan<span style={{ color: "var(--brand)" }}>visa</span></strong>
+          </a>
+          <a href="/welcome" className="muted" style={{ fontSize: 14 }}>بازگشت به صفحه اصلی</a>
+        </div>
+        <div className="public-intro">
+          <div className="muted">{kicker}</div>
+          <nav className="public-nav" aria-label="صفحه‌های عمومی" style={{ justifyContent: "center" }}>
+            <a href="/welcome">خانه</a>
+            <a href="/countries">کشورها</a>
+            <a href="/assessment">ارزیابی</a>
+            <a href="/pricing">هزینه‌ها</a>
+            <a href="/blog">وبلاگ</a>
+            <a href="/faq">پرسش‌ها</a>
+            <a href="/contact">تماس</a>
+            <a href="/track">پیگیری</a>
+            <a href="/apply">درخواست</a>
+            <a href="/">میز کار</a>
+          </nav>
           <h1>{title}</h1>
-          <p style={{ maxWidth: 640 }}>{description}</p>
+          <p className="muted" style={{ maxWidth: 640, margin: "0 auto" }}>{description}</p>
         </div>
       </header>
       <div className="public-wrap grid">{children}</div>

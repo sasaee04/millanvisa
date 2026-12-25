@@ -31,8 +31,13 @@ export default function FinancePage() {
 
   return (
     <div className="grid">
-      <PageHeader title="مالی" description="مبالغ لیست قیمت برآورد نمونه‌اند؛ هزینه خدمات در سایت میلان ویزا منتشر نشده است." />
+      <PageHeader title="مالی و سوابق پرداخت" description="مبالغ از فاکتورهای همین سامانه است. کیف پول جداگانه وجود ندارد." />
       {notice ? <div className="banner">{notice}</div> : null}
+      <div className="hero">
+        <span style={{ fontSize: 12, opacity: 0.8 }}>وصول‌شده</span>
+        <div style={{ fontSize: 32, fontWeight: 800 }}>{formatEuro(data.revenue)}</div>
+        <p>مطالبات {formatEuro(data.receivables)} · فاکتور معوق {toFaDigits(data.overdue.length)}</p>
+      </div>
       <div className="grid kpis">
         <StatCard label="وصول‌شده" value={formatEuro(data.revenue)} icon={<Wallet size={18} />} />
         <StatCard label="مطالبات" value={formatEuro(data.receivables)} icon={<Wallet size={18} />} />

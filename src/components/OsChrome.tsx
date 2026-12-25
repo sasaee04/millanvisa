@@ -24,6 +24,16 @@ const LINKS = [
   { href: "/seo", label: "سئو" },
   { href: "/intake", label: "جذب سرنخ" },
   { href: "/admin", label: "پنل مدیریت" },
+  { href: "/notifications", label: "اعلان‌ها" },
+  { href: "/assistant", label: "دستیار" },
+  { href: "/tickets", label: "تیکت‌ها" },
+  { href: "/assessment", label: "ارزیابی" },
+  { href: "/currency", label: "ماشین‌حساب ارز" },
+  { href: "/blog", label: "وبلاگ" },
+  { href: "/countries", label: "کشورها" },
+  { href: "/pricing", label: "هزینه‌ها" },
+  { href: "/contact", label: "تماس" },
+  { href: "/faq", label: "پرسش‌ها" },
 ];
 
 export function OsChrome() {
@@ -101,12 +111,12 @@ export function OsChrome() {
     }
   }
 
-  if (pathname.startsWith("/p/") || pathname === "/book" || pathname === "/apply" || pathname === "/track" || pathname.startsWith("/pay/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/")) return null;
+  if (pathname.startsWith("/p/") || pathname.startsWith("/pay/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/") || pathname.startsWith("/blog/") || pathname.startsWith("/assessment/") || ["/book", "/apply", "/track", "/welcome", "/contact", "/blog", "/testimonials", "/pricing", "/countries", "/assessment", "/feedback", "/faq"].includes(pathname)) return null;
 
   return (
     <>
       {role !== "viewer" ? <button className="assistant-fab" onClick={() => setAssistant(true)} aria-label="باز کردن دستیار">
-        دستیار
+        <span aria-hidden="true">🧠</span>
       </button> : null}
       {palette ? (
         <div className="modal-back" onClick={() => setPalette(false)}>
@@ -152,7 +162,7 @@ export function OsChrome() {
       {assistant ? (
         <aside className="assistant-panel card" aria-label="دستیار میلان ویزا">
           <div className="topbar">
-            <strong>دستیار میلان ویزا</strong>
+            <strong>دستیار عصبی میلان ویزا</strong>
             <button className="btn secondary" onClick={() => setAssistant(false)}>بستن</button>
           </div>
           <p className="muted">پیش از ارسال به دستیار، شماره تلفن، ایمیل، شماره پاسپورت یا کد ملی و نشانی دقیق پوشانده می‌شود.</p>

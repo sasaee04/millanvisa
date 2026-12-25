@@ -15,6 +15,7 @@ type Service = {
 export default function ApplyPage() {
   const [services, setServices] = useState<Service[]>([]);
   const [picked, setPicked] = useState("");
+  const [step, setStep] = useState(0);
   const [fullName, setFullName] = useState("");
   const [mobile, setMobile] = useState("");
   const [email, setEmail] = useState("");
@@ -22,11 +23,14 @@ export default function ApplyPage() {
   const [done, setDone] = useState("");
   const [error, setError] = useState("");
   const service = services.find((item) => item.process_key === picked);
-  const step = done ? 2 : picked ? 1 : 0;
 
   useEffect(() => {
     api<{ services: Service[] }>("/api/public/services").then((data) => setServices(data.services)).catch((err) => setError(err.message));
   }, []);
+
+  function setField(key: string, value: string) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
 
   async function submit() {
     setError("");
@@ -36,6 +40,7 @@ export default function ApplyPage() {
         body: JSON.stringify({ full_name: fullName, mobile, email, process_key: picked, form_data: form }),
       });
       setDone(`${result.message} کد را برای پیگیری نگه دارید.`);
+      setStep(4);
     } catch (err) {
       setError(err instanceof Error ? err.message : "ثبت نشد");
     }
@@ -44,55 +49,87 @@ export default function ApplyPage() {
   return (
     <PublicShell
       kicker="میلان ویزا · پذیرش خدمت"
-      title="درخواست مشاوره و پذیرش پرونده"
+      title="ثبت درخواست ویزا"
       description="صدور ویزا تضمین نمی‌شود. پس از ثبت، کد رهگیری دریافت می‌کنید و کارشناس برای ادامه مسیر با شما تماس می‌گیرد."
     >
-      <div className="trust">
-        <div className="card"><strong>دفتر ونک</strong><div className="muted">مشاوره حضوری با وقت قبلی</div></div>
-        <div className="card"><strong>پیگیری شفاف</strong><div className="muted">کد رهگیری پس از ثبت درخواست</div></div>
-        <div className="card"><strong>حریم اطلاعات</strong><div className="muted">نمایش عمومی فقط نام کوچک و مرحله</div></div>
-      </div>
-      <Stepper steps={["انتخاب خدمت", "تکمیل مشخصات", "دریافت کد"]} current={step} />
+      <Stepper steps={["خدمت", "هویت", "مقصد و سابقه", "بازبینی"]} current={Math.min(step, 3)} />
       {error ? <div className="banner">{error}</div> : null}
       {done ? <div className="card">{done}</div> : null}
-      <div className="card grid">
-        <div className="chips">
-          {services.map((item) => (
-            <button key={item.process_key} className={`chip ${picked === item.process_key ? "on" : ""}`} onClick={() => { setPicked(item.process_key); setForm({}); }}>
-              {item.name}{item.is_sample ? " · نمونه" : ""}
-            </button>
-          ))}
+      {step === 0 ? (
+        <div className="card grid">
+          <div className="chips">
+            {services.map((item) => (
+              <button key={item.process_key} className={`chip ${picked === item.process_key ? "on" : ""}`} onClick={() => { setPicked(item.process_key); setForm({}); }}>
+                {item.name}{item.is_sample ? " · نمونه" : ""}
+              </button>
+            ))}
+          </div>
+          {service ? <p className="muted">{service.description}</p> : null}
+          <button className="btn" disabled={!picked} onClick={() => setStep(1)}>ادامه</button>
         </div>
-        {service ? <p className="muted">{service.description}</p> : null}
-        <label className={`field ${fullName.trim() ? "" : ""}`}>نام<input value={fullName} onChange={(e) => setFullName(e.target.value)} /></label>
-        <label className="field">موبایل<input value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="۰۹۱۲..." /></label>
-        <label className="field">ایمیل<input value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-        {(service?.form_schema.fields ?? []).filter((field) => !field.showIf?.field || form[field.showIf.field] === field.showIf.equals).map((field) => (
-          <label key={field.key} className="field">
-            {field.label}{field.required ? " *" : ""}
-            {field.type === "textarea" ? (
-              <textarea value={form[field.key] ?? ""} onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))} />
-            ) : field.type === "select" ? (
-              <select value={form[field.key] ?? ""} onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))}>
-                <option value="">انتخاب کنید</option>
-                {(field.options ?? []).map((option) => <option key={option} value={option}>{option}</option>)}
-              </select>
-            ) : field.type === "boolean" ? (
-              <select value={form[field.key] ?? ""} onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))}>
-                <option value="">—</option>
-                <option value="true">بله</option>
-                <option value="false">خیر</option>
-              </select>
-            ) : field.type === "date" ? (
-              <JalaliDatePicker value={form[field.key] ?? ""} onChange={(value) => setForm((prev) => ({ ...prev, [field.key]: value }))} />
-            ) : (
-              <input type={field.type === "number" ? "number" : "text"} value={form[field.key] ?? ""} onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))} />
-            )}
-          </label>
-        ))}
-        {!fullName.trim() || !mobile.trim() ? <p className="muted">نام و موبایل برای ثبت لازم است.</p> : null}
-        <button className="btn" disabled={!picked || !fullName.trim() || !mobile.trim()} onClick={submit}>ثبت درخواست</button>
-      </div>
+      ) : null}
+      {step === 1 ? (
+        <div className="card grid">
+          <label className="field">نام<input value={fullName} onChange={(e) => setFullName(e.target.value)} /></label>
+          <label className="field">موبایل<input value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="۰۹۱۲..." /></label>
+          <label className="field">ایمیل<input value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <label className="field">نام (به انگلیسی)<input value={form.first_name_en ?? ""} onChange={(e) => setField("first_name_en", e.target.value)} /></label>
+          <label className="field">نام خانوادگی (به انگلیسی)<input value={form.last_name_en ?? ""} onChange={(e) => setField("last_name_en", e.target.value)} /></label>
+          <label className="field">شماره پاسپورت<input value={form.passport_number ?? ""} onChange={(e) => setField("passport_number", e.target.value)} /></label>
+          <label className="field">تاریخ انقضای پاسپورت<JalaliDatePicker value={form.passport_expiry ?? ""} onChange={(value) => setField("passport_expiry", value)} /></label>
+          <div className="action-bar">
+            <button className="btn secondary" onClick={() => setStep(0)}>قبلی</button>
+            <button className="btn" disabled={!fullName.trim() || !mobile.trim()} onClick={() => setStep(2)}>ادامه</button>
+          </div>
+        </div>
+      ) : null}
+      {step === 2 ? (
+        <div className="card grid">
+          <label className="field">کشور مقصد<input value={form.destination_country ?? ""} onChange={(e) => setField("destination_country", e.target.value)} /></label>
+          <label className="field">سابقه تحصیل<textarea rows={3} value={form.education_history ?? ""} onChange={(e) => setField("education_history", e.target.value)} /></label>
+          <label className="field">سابقه کار<textarea rows={3} value={form.work_history ?? ""} onChange={(e) => setField("work_history", e.target.value)} /></label>
+          {(service?.form_schema.fields ?? []).filter((field) => !field.showIf?.field || form[field.showIf.field] === field.showIf.equals).map((field) => (
+            <label key={field.key} className="field">
+              {field.label}{field.required ? " *" : ""}
+              {field.type === "textarea" ? (
+                <textarea value={form[field.key] ?? ""} onChange={(e) => setField(field.key, e.target.value)} />
+              ) : field.type === "select" ? (
+                <select value={form[field.key] ?? ""} onChange={(e) => setField(field.key, e.target.value)}>
+                  <option value="">انتخاب کنید</option>
+                  {(field.options ?? []).map((option) => <option key={option} value={option}>{option}</option>)}
+                </select>
+              ) : field.type === "boolean" ? (
+                <select value={form[field.key] ?? ""} onChange={(e) => setField(field.key, e.target.value)}>
+                  <option value="">—</option>
+                  <option value="true">بله</option>
+                  <option value="false">خیر</option>
+                </select>
+              ) : field.type === "date" ? (
+                <JalaliDatePicker value={form[field.key] ?? ""} onChange={(value) => setField(field.key, value)} />
+              ) : (
+                <input type={field.type === "number" ? "number" : "text"} value={form[field.key] ?? ""} onChange={(e) => setField(field.key, e.target.value)} />
+              )}
+            </label>
+          ))}
+          <div className="action-bar">
+            <button className="btn secondary" onClick={() => setStep(1)}>قبلی</button>
+            <button className="btn" onClick={() => setStep(3)}>بازبینی</button>
+          </div>
+        </div>
+      ) : null}
+      {step === 3 ? (
+        <div className="card grid">
+          <p>خدمت: {service?.name}</p>
+          <p>نام: {fullName}</p>
+          <p>موبایل: {mobile}</p>
+          <p>ایمیل: {email || "—"}</p>
+          <p>مقصد: {form.destination_country || "—"}</p>
+          <div className="action-bar">
+            <button className="btn secondary" onClick={() => setStep(2)}>قبلی</button>
+            <button className="btn" disabled={!picked || !fullName.trim() || !mobile.trim()} onClick={submit}>ثبت درخواست</button>
+          </div>
+        </div>
+      ) : null}
     </PublicShell>
   );
 }

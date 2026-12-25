@@ -150,6 +150,21 @@ export default function CaseDetailPage() {
         </div>
         <div className="card">
           <h3>چک‌لیست</h3>
+          {checklist.length ? (
+            <div style={{ marginBottom: 12 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                <p className="muted" style={{ margin: 0 }}>
+                  پیشرفت: {checklist.filter((row) => row.status === "reviewed" || row.status === "received").length} از {checklist.length}
+                </p>
+                <strong style={{ color: "var(--brand)" }}>
+                  {toFaDigits(Math.round((checklist.filter((row) => row.status === "reviewed" || row.status === "received").length / checklist.length) * 100))}٪
+                </strong>
+              </div>
+              <div style={{ background: "var(--bg-soft)", height: 10, borderRadius: 999, overflow: "hidden", marginTop: 8 }}>
+                <div style={{ width: `${Math.round((checklist.filter((row) => row.status === "reviewed" || row.status === "received").length / checklist.length) * 100)}%`, height: "100%", background: "var(--brand)" }} />
+              </div>
+            </div>
+          ) : null}
           {checklist.length === 0 ? <p className="muted">هنوز موردی ثبت نشده. از دکمه چک‌لیست مدارک پیش‌نویس بگیرید.</p> : null}
           {checklist.map((row) => (
             <div key={row.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, padding: "8px 0", borderBottom: "1px solid var(--line)" }}>

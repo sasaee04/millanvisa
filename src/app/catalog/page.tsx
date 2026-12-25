@@ -51,17 +51,20 @@ export default function CatalogPage() {
         </div>
       </div>
       {error ? <div className="banner">{error}</div> : null}
-      <div className="grid charts">
+      <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
         {services.map((item) => (
-          <div key={item.id} className="card">
-            <strong>{item.name}</strong> {item.is_sample ? <span className="sample">نمونه</span> : null}
-            <p className="muted">{item.description}</p>
-            <div className="muted">کلید فرایند: {item.bpmn_process_key}</div>
-            <ul>
-              {(item.form_schema.fields ?? []).map((field) => (
-                <li key={field.key}>{field.label}{field.required ? " · الزامی" : ""}</li>
-              ))}
-            </ul>
+          <div key={item.id} className="card" style={{ borderRadius: 24, display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: 240 }}>
+            <div>
+              <div className="stat-icon" style={{ width: 56, height: 56, marginBottom: 16 }}>▣</div>
+              <strong>{item.name}</strong> {item.is_sample ? <span className="sample">نمونه</span> : null}
+              <p className="muted">{item.description || "توضیح این خدمت در کاتالوگ ثبت نشده است."}</p>
+              <ul className="muted" style={{ fontSize: 12 }}>
+                {(item.form_schema.fields ?? []).slice(0, 4).map((field) => (
+                  <li key={field.key}>{field.label}{field.required ? " · الزامی" : ""}</li>
+                ))}
+              </ul>
+            </div>
+            <Link className="btn ghost" href="/apply">اطلاعات بیشتر و ثبت‌نام</Link>
           </div>
         ))}
       </div>

@@ -33,6 +33,11 @@ import {
   Wallet,
   ListTodo,
   Contact,
+  BellRing,
+  Ticket,
+  Globe,
+  Calculator,
+  Sparkles,
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { COUNTRIES, SERVICES, SOURCES, countriesForService, labelOf } from "@/lib/catalog";
@@ -103,6 +108,29 @@ const NAV = [
   { href: "/admin/contracts", label: "قراردادها و سررسیدها", icon: FileSearch, group: "پنل مدیریت" },
   { href: "/admin/reports", label: "گزارش‌ساز", icon: BarChart3, group: "پنل مدیریت" },
   { href: "/admin/settings", label: "تنظیمات سامانه", icon: Settings, group: "پنل مدیریت" },
+  { href: "/notifications", label: "اعلان‌ها", icon: BellRing, group: "خدمات تازه" },
+  { href: "/assistant", label: "دستیار", icon: Sparkles, group: "خدمات تازه" },
+  { href: "/tickets", label: "تیکت‌ها", icon: Ticket, group: "خدمات تازه" },
+  { href: "/assessment", label: "ارزیابی", icon: FileSearch, group: "خدمات تازه" },
+  { href: "/currency", label: "ماشین‌حساب ارز", icon: Calculator, group: "خدمات تازه" },
+  { href: "/blog", label: "وبلاگ", icon: BookOpen, group: "خدمات تازه" },
+  { href: "/countries", label: "کشورها", icon: Globe, group: "خدمات تازه" },
+  { href: "/pricing", label: "هزینه‌ها", icon: Wallet, group: "خدمات تازه" },
+  { href: "/contact", label: "تماس", icon: Contact, group: "خدمات تازه" },
+  { href: "/faq", label: "پرسش‌ها", icon: BookOpen, group: "خدمات تازه" },
+  { href: "/testimonials", label: "نظرات", icon: Users, group: "خدمات تازه" },
+  { href: "/feedback", label: "نظرسنجی", icon: ClipboardCheck, group: "خدمات تازه" },
+  { href: "/referral", label: "معرفی", icon: Users, group: "خدمات تازه" },
+  { href: "/forum", label: "انجمن", icon: Inbox, group: "خدمات تازه" },
+  { href: "/resume", label: "رزومه", icon: ScrollText, group: "خدمات تازه" },
+  { href: "/partner", label: "همکاران", icon: Users, group: "خدمات تازه" },
+  { href: "/interview-sim", label: "تمرین مصاحبه", icon: Mic, group: "خدمات تازه" },
+  { href: "/translation", label: "ترجمه", icon: FileSearch, group: "خدمات تازه" },
+  { href: "/digital-twin", label: "دوقلوی دیجیتال", icon: Sparkles, group: "خدمات تازه" },
+  { href: "/embassy-tracker", label: "پیگیری سفارت", icon: CalendarDays, group: "خدمات تازه" },
+  { href: "/travel-planner", label: "برنامه سفر", icon: Globe, group: "خدمات تازه" },
+  { href: "/remittance", label: "حواله", icon: Wallet, group: "خدمات تازه" },
+  { href: "/biometric-buddy", label: "بیومتریک و همراه", icon: Users, group: "خدمات تازه" },
 ];
 
 type Me = {
@@ -112,12 +140,18 @@ type Me = {
 
 const ROLE_NAV: Record<string, string[]> = {
   admin: NAV.map((item) => item.href),
-  sales_manager: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/cartable", "/approvals", "/catalog", "/booking", "/portals", "/inbox", "/cases", "/documents", "/finance", "/kb", "/reports", "/audit", "/automation", "/intake", "/privacy", "/settings"],
-  consultant: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/cartable", "/approvals", "/catalog", "/booking", "/portals", "/inbox", "/cases", "/documents", "/kb", "/privacy"],
-  accountant: ["/", "/today", "/finance", "/reports", "/privacy", "/settings"],
-  marketing: ["/", "/today", "/inbox", "/intake", "/marketing", "/seo", "/kb", "/reports", "/privacy", "/settings"],
-  viewer: ["/", "/privacy"],
+  sales_manager: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/cartable", "/approvals", "/catalog", "/booking", "/portals", "/inbox", "/cases", "/documents", "/finance", "/kb", "/reports", "/audit", "/automation", "/intake", "/privacy", "/settings", "/notifications", "/assistant", "/tickets", "/blog", "/testimonials", "/contact", "/pricing", "/referral", "/countries", "/assessment", "/resume", "/currency", "/partner", "/feedback", "/interview-sim", "/forum", "/translation", "/remittance", "/embassy-tracker", "/travel-planner", "/digital-twin", "/biometric-buddy", "/faq"],
+  consultant: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/cartable", "/approvals", "/catalog", "/booking", "/portals", "/inbox", "/cases", "/documents", "/kb", "/privacy", "/notifications", "/assistant", "/tickets", "/assessment", "/resume", "/currency", "/interview-sim", "/translation", "/travel-planner", "/digital-twin", "/embassy-tracker", "/faq", "/countries"],
+  accountant: ["/", "/today", "/finance", "/reports", "/privacy", "/settings", "/currency", "/pricing", "/notifications"],
+  marketing: ["/", "/today", "/inbox", "/intake", "/marketing", "/seo", "/kb", "/reports", "/privacy", "/settings", "/blog", "/testimonials", "/contact", "/pricing", "/countries", "/faq", "/feedback", "/notifications", "/forum"],
+  viewer: ["/", "/privacy", "/notifications", "/faq"],
 };
+
+const PUBLIC_PATHS = ["/book", "/apply", "/track", "/welcome", "/contact", "/blog", "/testimonials", "/pricing", "/countries", "/assessment", "/feedback", "/faq"];
+
+function isPublicPath(pathname: string) {
+  return pathname.startsWith("/p/") || pathname.startsWith("/pay/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/") || pathname.startsWith("/blog/") || pathname.startsWith("/assessment/") || PUBLIC_PATHS.includes(pathname);
+}
 
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
@@ -228,8 +262,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const bare = pathname.startsWith("/p/") || pathname === "/book" || pathname === "/apply" || pathname === "/track" || pathname.startsWith("/pay/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/");
-  if (bare) return <>{children}</>;
+  if (isPublicPath(pathname)) return <>{children}</>;
 
   const roleReady = Boolean(me?.staff.role);
   const allowed = roleReady ? (me?.staff.menus?.length ? me.staff.menus : (ROLE_NAV[me?.staff.role ?? "viewer"] ?? ROLE_NAV.viewer)) : [];
@@ -274,14 +307,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className={`app-shell ${collapsed ? "collapsed" : ""}`}>
         <aside className="sidebar">
           <div className="brand">
-            <img src="/logo.png" alt="میلان ویزا" />
+            <span className="brand-mark" aria-hidden="true">M</span>
             <div>
               <strong>میلان ویزا</strong>
               <span>میز کار کارشناسان</span>
             </div>
           </div>
           <NavList nav={nav} pathname={pathname} pendingApprovals={pendingApprovals} roleReady={roleReady} roleError={roleError} />
-          <button className="btn secondary" onClick={toggleCollapsed} aria-label={collapsed ? "باز کردن نوار کناری" : "جمع کردن نوار کناری"} style={{ color: "var(--sidebar-ink)", borderColor: "rgba(255,255,255,.16)" }}>
+          <button className="btn secondary" onClick={toggleCollapsed} aria-label={collapsed ? "باز کردن نوار کناری" : "جمع کردن نوار کناری"}>
             {collapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
             <span className="collapse-label">{collapsed ? "باز کردن" : "جمع کردن"}</span>
           </button>
@@ -329,6 +362,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <div className="menu-pop">
                   <strong style={{ padding: "6px 10px" }}>اعلان‌ها</strong>
                   {pendingApprovals ? <Link href="/approvals">{toFaDigits(pendingApprovals)} مورد در صف تأیید</Link> : <span className="muted" style={{ padding: "6px 10px" }}>اعلان تازه‌ای نیست.</span>}
+                  <Link href="/notifications">مرکز اعلان‌ها</Link>
                   <Link href="/today">کار امروز</Link>
                 </div>
               ) : null}
@@ -355,7 +389,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="drawer-back" onClick={() => setMobileOpen(false)} />
           <aside className="mobile-drawer" aria-label="منوی موبایل">
             <div className="brand">
-              <img src="/logo.png" alt="میلان ویزا" />
+              <span className="brand-mark" aria-hidden="true">M</span>
               <div>
                 <strong>میلان ویزا</strong>
                 <span>میز کار کارشناسان</span>
@@ -363,7 +397,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <NavList nav={nav} pathname={pathname} pendingApprovals={pendingApprovals} roleReady={roleReady} roleError={roleError} />
             {userCard}
-            <button className="btn secondary" style={{ marginTop: 12, color: "var(--sidebar-ink)", borderColor: "rgba(255,255,255,.16)" }} onClick={() => setMobileOpen(false)}>بستن منو</button>
+            <button className="btn secondary" style={{ marginTop: 12 }} onClick={() => setMobileOpen(false)}>بستن منو</button>
           </aside>
         </>
       ) : null}

@@ -64,15 +64,26 @@ export default function PipelinePage() {
     }
   }
 
+  const consulting = leads.filter((lead) => lead.stage === "consultation" || lead.stage === "qualified").length;
+  const contracted = leads.filter((lead) => lead.stage === "contract" || lead.stage === "approved").length;
+  const conversion = leads.length ? Math.round((contracted / leads.length) * 100) : 0;
+
   return (
-    <div>
+    <div className="grid" style={{ gap: 24 }}>
       <div className="topbar">
         <div>
-          <h1>قیف فروش / کانبان ۱۰ مرحله‌ای</h1>
-          <p className="muted">کارت را بکشید و در مرحله بعد رها کنید. داده‌های نمونه با برچسب مشخص‌اند.</p>
+          <h1>قیف فروش و مدیریت موکلان</h1>
+          <p className="muted">کارت را بکشید و در مرحله بعد رها کنید. عددها از سرنخ‌های همین سامانه است.</p>
         </div>
+        <Link className="btn" href="/leads">ثبت یا مشاهده سرنخ</Link>
       </div>
       {error ? <div className="banner">{error}</div> : null}
+      <div className="grid kpis">
+        <div className="kpi-tile"><span>کل سرنخ‌ها</span><strong>{toFaDigits(leads.length)}</strong></div>
+        <div className="kpi-tile"><span>در مشاوره یا ارزیابی</span><strong style={{ color: "var(--brand)" }}>{toFaDigits(consulting)}</strong></div>
+        <div className="kpi-tile"><span>قرارداد</span><strong style={{ color: "var(--ok)" }}>{toFaDigits(contracted)}</strong></div>
+        <div className="kpi-tile"><span>سهم قرارداد از سرنخ‌ها</span><strong>{toFaDigits(conversion)}٪</strong></div>
+      </div>
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
         <div className="kanban">
           {stages.map((stage) => (
@@ -90,9 +101,12 @@ function Column({ id, title, hint, leads, stages }: { id: string; title: string;
   const weighted = Math.round(leads.reduce((sum, lead) => sum + ((lead.estimated_value_eur ?? 0) * leadProbability(lead)) / 100, 0));
   return (
     <div ref={setNodeRef} className="column" style={{ outline: isOver ? "2px solid var(--brand)" : undefined }}>
-      <strong>{title}</strong>
-      <div className="muted" style={{ fontSize: 12 }}>
-        {hint} · {toFaDigits(leads.length)}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 10, borderBottom: "1px solid var(--line)" }}>
+        <strong>{title} ({toFaDigits(leads.length)})</strong>
+        <span style={{ width: 8, height: 8, borderRadius: 999, background: "var(--brand)" }} />
+      </div>
+      <div className="muted" style={{ fontSize: 12, marginTop: 8 }}>
+        {hint}
       </div>
       <div className="muted" style={{ fontSize: 12 }}>
         ارزش {formatEuro(total)} · وزنی {formatEuro(weighted)}

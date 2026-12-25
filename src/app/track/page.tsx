@@ -39,12 +39,24 @@ export default function TrackPage() {
       </div>
       {error ? <div className="banner">{error}</div> : null}
       {result ? (
-        <div className="card grid">
-          <strong>{result.first_name}</strong>
-          <p>خدمت: {result.service ?? "—"}</p>
-          <p>مرحله: <StatusPill>{result.stage}</StatusPill></p>
-          <p>وضعیت: {result.status}</p>
-          <p className="muted">{result.tracking_code}</p>
+        <div className="grid">
+          <div className="hero">
+            <span className="pill" style={{ background: "rgba(255,255,255,.12)", color: "#e0e7ff" }}>وضعیت کنونی: {result.status}</span>
+            <h2 style={{ margin: 0 }}>{result.first_name}</h2>
+            <p>{result.service ?? "خدمت ثبت‌شده"} · مرحله {result.stage}</p>
+          </div>
+          <div className="card grid">
+            <p>مرحله: <StatusPill>{result.stage}</StatusPill></p>
+            <p className="muted">{result.tracking_code}</p>
+            <div className="timeline">
+              {["ثبت درخواست", result.stage, result.status].map((label, index) => (
+                <div key={`${label}-${index}`} className="timeline-item">
+                  <div className="rail"><span className="dot" />{index < 2 ? <span className="line" /> : null}</div>
+                  <div style={{ paddingBottom: 12 }}>{label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       ) : null}
     </PublicShell>
