@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پنل مدیریت ادمین | millanvisa</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <div class="min-h-screen flex">
+        
+        <!-- سایدبار ادمین -->
+        <aside class="hidden lg:flex flex-col w-72 bg-slate-900 text-slate-300 p-6 justify-between">
+            <div>
+                <!-- لوگو ادمین -->
+                <div class="flex items-center gap-3 mb-10 px-2">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-500/30">
+                        A
+                    </div>
+                    <div>
+                        <span class="text-base font-bold text-white block">مدیریت کل سیستم</span>
+                        <span class="text-xs text-slate-400">دسترسی سطح بالا</span>
+                    </div>
+                </div>
+
+                <!-- لینک‌های مدیریت -->
+                <nav class="space-y-1.5">
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-600 text-white font-medium text-sm transition">
+                        📋 مدیریت پرونده‌ها
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white font-medium text-sm transition">
+                        👥 کاربران سامانه
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white font-medium text-sm transition">
+                        ⚖️ وکلا و کارشناسان
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400 hover:bg-slate-800 hover:text-white font-medium text-sm transition">
+                        ⚙️ تنظیمات پلتفرم
+                    </a>
+                </nav>
+            </div>
+
+            <!-- خروج ادمین -->
+            <div class="pt-4 border-t border-slate-800">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-red-400 hover:bg-red-500/10 font-medium text-sm transition">
+                    🚪 خروج از پنل ادمین
+                </a>
+            </div>
+        </aside>
+
+        <!-- محتوای اصلی پنل ادمین -->
+        <main class="flex-1 flex flex-col min-w-0">
+            
+            <!-- هدر ادمین -->
+            <header class="h-20 bg-white border-b border-slate-100 px-6 sm:px-8 flex items-center justify-between">
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900">مدیریت پرونده‌های کاربران 📋</h1>
+                    <p class="text-xs sm:text-sm text-slate-500">لیست آخرین درخواست‌های ویزا ثبت شده در سیستم.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="text-xs font-semibold px-3 py-1.5 rounded-full bg-indigo-50 text-indigo-700">مدیر سیستم: سارا</span>
+                </div>
+            </header>
+
+            <!-- بدنه اصلی -->
+            <div class="p-6 sm:p-8 space-y-8 max-w-7xl w-full mx-auto">
+                
+                <!-- کارت‌های آمار سریع ادمین -->
+                <div class="grid sm:grid-cols-4 gap-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                        <span class="text-xs text-slate-500 font-medium">کل درخواست‌ها</span>
+                        <div class="text-2xl font-extrabold text-slate-900 mt-2">۱,۴۸۲</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                        <span class="text-xs text-slate-500 font-medium">در انتظار بررسی</span>
+                        <div class="text-2xl font-extrabold text-amber-600 mt-2">۳۸</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                        <span class="text-xs text-slate-500 font-medium">تایید شده این ماه</span>
+                        <div class="text-2xl font-extrabold text-emerald-600 mt-2">۲۱۴</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                        <span class="text-xs text-slate-500 font-medium">نیاز به اصلاح مدارک</span>
+                        <div class="text-2xl font-extrabold text-red-600 mt-2">۱۲</div>
+                    </div>
+                </div>
+
+                <!-- جدول مدیریت پرونده‌ها -->
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+                        <h2 class="text-base font-bold text-slate-900">آخرین پرونده‌های ارسالی</h2>
+                        <!-- جستجو -->
+                        <input type="text" placeholder="جستجوی کاربر یا شماره پرونده..." class="px-4 py-2 rounded-xl border border-slate-200 text-xs focus:outline-none focus:border-indigo-600 bg-slate-50 w-64">
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/70 border-b border-slate-100 text-xs text-slate-500 font-semibold">
+                                    <th class="py-4 px-6">کاربر</th>
+                                    <th class="py-4 px-6">نوع ویزا</th>
+                                    <th class="py-4 px-6">تاریخ ثبت</th>
+                                    <th class="py-4 px-6">وضعیت</th>
+                                    <th class="py-4 px-6 text-center">عملیات</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 text-sm">
+                                <!-- ردیف اول -->
+                                <tr class="hover:bg-slate-50/50 transition">
+                                    <td class="py-4 px-6 font-medium text-slate-900">علی رضایی</td>
+                                    <td class="py-4 px-6 text-slate-600">تحصیلی کانادا</td>
+                                    <td class="py-4 px-6 text-slate-500 text-xs">۱۴۰۳/۱۰/۰۵</td>
+                                    <td class="py-4 px-6"><span class="px-3 py-1 rounded-full bg-amber-50 text-amber-600 text-xs font-semibold">در انتظار بررسی</span></td>
+                                    <td class="py-4 px-6 text-center">
+                                        <button class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-600 text-xs font-medium hover:bg-indigo-600 hover:text-white transition">بررسی پرونده</button>
+                                    </td>
+                                </tr>
+                                <!-- ردیف دوم -->
+                                <tr class="hover:bg-slate-50/50 transition">
+                                    <td class="py-4 px-6 font-medium text-slate-900">زهرا موسوی</td>
+                                    <td class="py-4 px-6 text-slate-600">کاری آلمان</td>
+                                    <td class="py-4 px-6 text-slate-500 text-xs">۱۴۰۳/۱۰/۰۴</td>
+                                    <td class="py-4 px-6"><span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-600 text-xs font-semibold">تایید شده</span></td>
+                                    <td class="py-4 px-6 text-center">
+                                        <button class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-600 text-xs font-medium hover:bg-indigo-600 hover:text-white transition">مشاهده جزئیات</button>
+                                    </td>
+                                </tr>
+                                <!-- ردیف سوم -->
+                                <tr class="hover:bg-slate-50/50 transition">
+                                    <td class="py-4 px-6 font-medium text-slate-900">محمد کریمی</td>
+                                    <td class="py-4 px-6 text-slate-600">توریستی فرانسه</td>
+                                    <td class="py-4 px-6 text-slate-500 text-xs">۱۴۰۳/۱۰/۰۲</td>
+                                    <td class="py-4 px-6"><span class="px-3 py-1 rounded-full bg-red-50 text-red-600 text-xs font-semibold">نقص مدارک</span></td>
+                                    <td class="py-4 px-6 text-center">
+                                        <button class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-600 text-xs font-medium hover:bg-indigo-600 hover:text-white transition">ویرایش وضعیت</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+
+</body>
+</html>

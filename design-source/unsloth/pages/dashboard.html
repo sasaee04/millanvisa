@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>داشبورد کاربری | millanvisa</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <div class="min-h-screen flex">
+        
+        <!-- سایدبار (منوی کناری) -->
+        <aside class="hidden lg:flex flex-col w-72 bg-white border-l border-slate-100 p-6 justify-between">
+            <div>
+                <!-- لوگو -->
+                <div class="flex items-center gap-3 mb-10 px-2">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-200">
+                        M
+                    </div>
+                    <span class="text-xl font-bold tracking-tight text-slate-900">millan<span class="text-indigo-600">visa</span></span>
+                </div>
+
+                <!-- لینک‌های منو -->
+                <nav class="space-y-1.5">
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-50 text-indigo-600 font-medium text-sm transition">
+                        📊 داشبورد من
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        📁 پرونده‌های ویزا
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        📄 بارگذاری مدارک
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        💬 پیام‌ها و پشتیبانی <span class="mr-auto bg-indigo-100 text-indigo-600 text-xs px-2 py-0.5 rounded-full">۲</span>
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        ⚙️ تنظیمات حساب
+                    </a>
+                </nav>
+            </div>
+
+            <!-- بخش خروج -->
+            <div class="pt-4 border-t border-slate-100">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-red-600 hover:bg-red-50 font-medium text-sm transition">
+                    🚪 خروج از حساب
+                </a>
+            </div>
+        </aside>
+
+        <!-- محتوای اصلی داشبورد -->
+        <main class="flex-1 flex flex-col min-w-0">
+            
+            <!-- هدر بالای داشبورد -->
+            <header class="h-20 bg-white border-b border-slate-100 px-6 sm:px-8 flex items-center justify-between">
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900">سلام، علی عزیز 👋</h1>
+                    <p class="text-xs sm:text-sm text-slate-500">امروز سه‌شنبه، وضعیت پرونده‌تان به‌روزرسانی شده است.</p>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <!-- دکمه درخواست جدید -->
+                    <a href="#" class="hidden sm:inline-flex px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-medium shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition">
+                        + درخواست ویزای جدید
+                    </a>
+                    <!-- پروفایل کاربر -->
+                    <div class="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border-2 border-indigo-600">
+                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces" alt="Profile" class="w-full h-full object-cover">
+                    </div>
+                </div>
+            </header>
+
+            <!-- بدنه اصلی و کارت‌ها -->
+            <div class="p-6 sm:p-8 space-y-8 max-w-7xl w-full mx-auto">
+                
+                <!-- کارت‌های آماری (Stats) -->
+                <div class="grid sm:grid-cols-3 gap-6">
+                    <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                        <span class="text-xs text-slate-500 font-medium">کل پرونده‌ها</span>
+                        <div class="text-2xl font-extrabold text-slate-900 mt-2">۲</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                        <span class="text-xs text-slate-500 font-medium">مدارک تایید شده</span>
+                        <div class="text-2xl font-extrabold text-emerald-600 mt-2">۸ / ۱۰</div>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+                        <span class="text-xs text-slate-500 font-medium">وضعیت کلی</span>
+                        <div class="text-2xl font-extrabold text-indigo-600 mt-2">در حال بررسی</div>
+                    </div>
+                </div>
+
+                <!-- بخش پرونده فعال (Active Visa Tracker) -->
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 sm:p-8">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                        <div>
+                            <span class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-50 text-amber-600">در انتظار اقدام سفارت</span>
+                            <h2 class="text-lg font-bold text-slate-900 mt-2">ویزای تحصیلی کانادا (Study Permit)</h2>
+                        </div>
+                        <span class="text-sm font-semibold text-slate-500">آخرین بروزرسانی: ۲ ساعت پیش</span>
+                    </div>
+
+                    <!-- مراحل پیشرفت (Timeline Progress) -->
+                    <div class="grid sm:grid-cols-4 gap-4 pt-4 border-t border-slate-100">
+                        <div class="space-y-1">
+                            <span class="text-xs font-bold text-emerald-600">✓ مرحله اول</span>
+                            <h4 class="text-sm font-semibold text-slate-900">ثبت نام اولیه</h4>
+                            <p class="text-xs text-slate-500">تکمیل اطلاعات فردی</p>
+                        </div>
+                        <div class="space-y-1">
+                            <span class="text-xs font-bold text-emerald-600">✓ مرحله دوم</span>
+                            <h4 class="text-sm font-semibold text-slate-900">بارگذاری مدارک</h4>
+                            <p class="text-xs text-slate-500">ترجمه و آپلود مدارک</p>
+                        </div>
+                        <div class="space-y-1">
+                            <span class="text-xs font-bold text-indigo-600">● مرحله سوم (فعلی)</span>
+                            <h4 class="text-sm font-semibold text-slate-900">بررسی کارشناس</h4>
+                            <p class="text-xs text-slate-500">در حال بررسی توسط وکیل</p>
+                        </div>
+                        <div class="space-y-1 opacity-50">
+                            <span class="text-xs font-bold text-slate-400">○ مرحله چهارم</span>
+                            <h4 class="text-sm font-semibold text-slate-900">ارسال به سفارت</h4>
+                            <p class="text-xs text-slate-500">گرفتن وقت سفارت</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+
+</body>
+</html>
