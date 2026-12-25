@@ -22,7 +22,7 @@ export default function BlogPage() {
 
   useEffect(() => {
     load().catch((err) => setError(err.message));
-    api("/api/me").then(() => setStaff(true)).catch(() => setStaff(false));
+    api<{ signedIn: boolean; kind: string }>("/api/auth/session").then((session) => setStaff(session.signedIn && session.kind === "staff")).catch(() => setStaff(false));
   }, []);
 
   return (

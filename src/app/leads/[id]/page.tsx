@@ -78,8 +78,9 @@ export default function LeadDetailPage() {
           ) : null}
           {lead.lifecycle_stage !== "customer" ? (
             <button className="btn secondary" onClick={async () => {
-              await api(`/api/leads/${lead.id}/convert`, { method: "POST", body: JSON.stringify({}) });
+              const result = await api<{ case?: { id: string } | null }>(`/api/leads/${lead.id}/convert`, { method: "POST", body: JSON.stringify({}) });
               await load();
+              if (result.case?.id) window.location.href = `/cases/${result.case.id}`;
             }}>
               {lead.lifecycle_stage === "applicant" ? "تبدیل به مشتری" : "تبدیل به متقاضی"}
             </button>

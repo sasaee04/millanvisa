@@ -21,6 +21,7 @@ export default function ApplyPage() {
   const [email, setEmail] = useState("");
   const [form, setForm] = useState<Record<string, string>>({});
   const [done, setDone] = useState("");
+  const [tracking, setTracking] = useState("");
   const [error, setError] = useState("");
   const service = services.find((item) => item.process_key === picked);
 
@@ -39,7 +40,8 @@ export default function ApplyPage() {
         method: "POST",
         body: JSON.stringify({ full_name: fullName, mobile, email, process_key: picked, form_data: form }),
       });
-      setDone(`${result.message} کد را برای پیگیری نگه دارید.`);
+      setDone(result.message);
+      setTracking(result.tracking_code);
       setStep(4);
     } catch (err) {
       setError(err instanceof Error ? err.message : "ثبت نشد");
@@ -54,7 +56,19 @@ export default function ApplyPage() {
     >
       <Stepper steps={["خدمت", "هویت", "مقصد و سابقه", "بازبینی"]} current={Math.min(step, 3)} />
       {error ? <div className="banner">{error}</div> : null}
-      {done ? <div className="card">{done}</div> : null}
+      {done ? (
+        <div className="card grid">
+          <h2>درخواست ثبت شد</h2>
+          <p>{done}</p>
+          <p>کد رهگیری: {tracking}</p>
+          <p>قدم بعدی: حساب بسازید یا وارد شوید تا همین درخواست در دوقلوی دیجیتال پرونده دیده شود.</p>
+          <div className="action-bar">
+            <a className="btn" href="/register">ساخت حساب و دیدن پرونده</a>
+            <a className="btn secondary" href="/login">ورود</a>
+            <a className="btn secondary" href={`/track?code=${encodeURIComponent(tracking)}`}>پیگیری</a>
+          </div>
+        </div>
+      ) : null}
       {step === 0 ? (
         <div className="card grid">
           <div className="chips">

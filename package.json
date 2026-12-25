@@ -7,7 +7,7 @@
     "build": "next build && node scripts/migrate.mjs",
     "start": "next start --port 3000",
     "lint": "next lint",
-    "test": "npx --yes tsx --test --test-force-exit src/lib/crm_intelligence.test.ts src/lib/access.test.ts src/lib/security.test.ts"
+    "test": "npx --yes tsx --test --test-concurrency=1 --test-force-exit src/lib/crm_intelligence.test.ts src/lib/access.test.ts src/lib/security.test.ts src/lib/app_auth.test.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

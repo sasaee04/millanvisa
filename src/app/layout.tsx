@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
+import { ServerGate } from "@/components/ServerGate";
 import { OsChrome } from "@/components/OsChrome";
 import { PwaRegister } from "@/components/PwaRegister";
 
 export const metadata: Metadata = {
-  title: "میز کار میلان ویزا",
-  description: "سامانه داخلی مسیر سرنخ تا مشتری برای کارشناسان میلان ویزا",
+  title: "میلان ویزا",
+  description: "پرتال عمومی میلان ویزا برای ارزیابی، ثبت درخواست و پیگیری پرونده",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "میلان ویزا" },
 };
@@ -25,10 +26,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <PwaRegister />
-        <AppShell>
-          <OsChrome />
-          {children}
-        </AppShell>
+        <ServerGate>
+          <AppShell>
+            <OsChrome />
+            {children}
+          </AppShell>
+        </ServerGate>
       </body>
     </html>
   );

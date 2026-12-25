@@ -31,6 +31,13 @@ export default function PortalPage() {
       title={data.lead?.full_name ? `سلام ${data.lead.full_name}` : "صفحه متقاضی میلان ویزا"}
       description={data.case?.title ? `${data.case.title}${data.case.status_note ? ` · ${data.case.status_note}` : ""}` : "وضعیت پرونده، مدارک و پرداخت در همین صفحه است."}
     >
+      <div className="card">
+        <p>برای دیدن دوقلوی دیجیتال پرونده، رمز بسازید یا وارد شوید.</p>
+        <div className="action-bar">
+          <a className="btn" href="/register">ساخت رمز و حساب</a>
+          <a className="btn secondary" href="/login">ورود</a>
+        </div>
+      </div>
       <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
         <div className="kpi-tile"><span>مدارک بارگذاری‌شده</span><strong>{(data.documents ?? []).length}</strong></div>
         <div className="kpi-tile"><span>چک‌لیست انجام‌شده</span><strong style={{ color: "var(--ok)" }}>{data.checklist.filter((row) => row.status === "done" || row.status === "complete" || row.status === "reviewed" || row.status === "received").length} / {data.checklist.length}</strong></div>

@@ -1,7 +1,27 @@
 import { actorName, json, requireStaff, type StaffIdentity } from "./auth";
+import { pendingSessionCookie, runWithSessionCookie } from "./app_session";
 import { rateLimit } from "./gemini";
 
+function withSessionCookie(response: Response) {
+  const cookie = pendingSessionCookie();
+  if (!cookie) return response;
+  const headers = new Headers(response.headers);
+  headers.append("set-cookie", cookie);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 export async function withStaff(
+  request: Request,
+  handler: (staff: StaffIdentity) => Promise<Response>,
+  options?: { ai?: boolean },
+) {
+  return runWithSessionCookie(async () => {
+    const response = await withStaffInner(request, handler, options);
+    return withSessionCookie(response);
+  });
+}
+
+async function withStaffInner(
   request: Request,
   handler: (staff: StaffIdentity) => Promise<Response>,
   options?: { ai?: boolean },

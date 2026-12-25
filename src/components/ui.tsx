@@ -287,16 +287,16 @@ export function PublicShell({
     <div className="public-page">
       <header className="public-hero">
         <div className="public-bar">
-          <a href="/welcome" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <a href="/" style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <span className="brand-mark">M</span>
             <strong style={{ fontSize: 20 }}>millan<span style={{ color: "var(--brand)" }}>visa</span></strong>
           </a>
-          <a href="/welcome" className="muted" style={{ fontSize: 14 }}>بازگشت به صفحه اصلی</a>
+          <a href="/" className="muted" style={{ fontSize: 14 }}>بازگشت به صفحه اصلی</a>
         </div>
         <div className="public-intro">
           <div className="muted">{kicker}</div>
           <nav className="public-nav" aria-label="صفحه‌های عمومی" style={{ justifyContent: "center" }}>
-            <a href="/welcome">خانه</a>
+            <a href="/">خانه</a>
             <a href="/countries">کشورها</a>
             <a href="/assessment">ارزیابی</a>
             <a href="/pricing">هزینه‌ها</a>
@@ -305,13 +305,29 @@ export function PublicShell({
             <a href="/contact">تماس</a>
             <a href="/track">پیگیری</a>
             <a href="/apply">درخواست</a>
-            <a href="/">میز کار</a>
+            <a href="/login">ورود</a>
           </nav>
           <h1>{title}</h1>
           <p className="muted" style={{ maxWidth: 640, margin: "0 auto" }}>{description}</p>
         </div>
       </header>
       <div className="public-wrap grid">{children}</div>
+      <footer className="public-home-footer">
+        <div className="public-home-nav" style={{ justifyContent: "center" }}>
+          <a href="/">خانه</a>
+          <a href="/apply">ثبت درخواست</a>
+          <a href="/assessment">ارزیابی</a>
+          <a href="/countries">کشورها</a>
+          <a href="/pricing">هزینه‌ها</a>
+          <a href="/testimonials">نظرات</a>
+          <a href="/faq">پرسش‌ها</a>
+          <a href="/blog">وبلاگ</a>
+          <a href="/track">پیگیری</a>
+          <a href="/contact">تماس</a>
+          <a href="/login">ورود</a>
+        </div>
+        <p>میلان ویزا · صدور ویزا تضمین نمی‌شود</p>
+      </footer>
     </div>
   );
 }

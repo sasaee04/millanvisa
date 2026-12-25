@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { TwinBoard, type TwinView } from "@/components/TwinBoard";
 import { AiPanel } from "@/components/AiPanel";
 import { IntelligenceCard } from "@/components/IntelligenceCard";
 import { api } from "@/lib/client";
@@ -20,6 +21,8 @@ export default function CaseDetailPage() {
   const [kind, setKind] = useState("passport");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<"case" | "twin">("case");
+  const [twin, setTwin] = useState<TwinView | null>(null);
 
   async function load() {
     const data = await api<{
@@ -94,6 +97,17 @@ export default function CaseDetailPage() {
           </Link>
         ) : null}
       </div>
+      <div className="chips">
+        <button className={`chip ${tab === "case" ? "on" : ""}`} onClick={() => setTab("case")}>پرونده</button>
+        <button className={`chip ${tab === "twin" ? "on" : ""}`} onClick={async () => {
+          setTab("twin");
+          const data = await api<{ twin: TwinView }>(`/api/cases/${item.id}/twin?ai=1`);
+          setTwin(data.twin);
+        }}>دوقلوی دیجیتال</button>
+      </div>
+      {tab === "twin" ? (twin ? <TwinBoard twin={twin} /> : <p className="muted">در حال خواندن دوقلو...</p>) : null}
+      {tab === "case" ? (
+      <>
       <div className="card">
         <div className="chips">
           {STAGES.filter((s) => ["contract", "documents", "embassy", "approved", "lost"].includes(s.id)).map((stage) => (
@@ -197,6 +211,8 @@ export default function CaseDetailPage() {
           </div>
         ))}
       </div>
+      </>
+      ) : null}
     </div>
   );
 }

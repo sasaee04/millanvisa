@@ -1,4 +1,4 @@
-const CACHE = "milan-visa-shell-v8";
+const CACHE = "milan-visa-shell-v10";
 const SHELL = ["/", "/manifest.webmanifest", "/logo.png", "/icon.png"];
 
 self.addEventListener("install", (event) => {

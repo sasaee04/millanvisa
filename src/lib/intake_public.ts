@@ -154,6 +154,11 @@ export async function applyForService(input: {
     entityId: requestId,
     summary: `درخواست ${tracking} ثبت شد`,
   });
+  const account = await sqlOne<{ id: string }>("select id from app_accounts where phone = $1 and kind = 'applicant'", [mobile]).catch(() => null);
+  if (account) {
+    const { openCaseForLead } = await import("./case_open");
+    await openCaseForLead(lead.id, "پذیرش عمومی");
+  }
   return {
     ok: true as const,
     tracking_code: tracking,

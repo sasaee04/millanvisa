@@ -14,8 +14,11 @@ export default function ContactPage() {
   const [inbox, setInbox] = useState<{ id: string; full_name: string; subject: string | null; message: string; created_at: string }[]>([]);
 
   useEffect(() => {
-    api("/api/me")
-      .then(() => api<{ items: typeof inbox }>("/api/site?view=contacts"))
+    api<{ signedIn: boolean; kind: string }>("/api/auth/session")
+      .then((session) => {
+        if (!session.signedIn || session.kind !== "staff") throw new Error("staff");
+        return api<{ items: typeof inbox }>("/api/site?view=contacts");
+      })
       .then((data) => setInbox(data.items))
       .catch(() => setInbox([]));
   }, [done]);

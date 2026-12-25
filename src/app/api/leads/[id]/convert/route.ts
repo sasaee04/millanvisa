@@ -20,6 +20,11 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const body = (await request.json().catch(() => null)) as { to_stage?: "applicant" | "customer" } | null;
     const result = await convertLead(id, body?.to_stage, staffActor(staff));
     if (!result.ok) return json({ error: result.error }, 400);
-    return json(result);
+    let relatedCase = null;
+    if (result.lifecycle_stage === "customer") {
+      const { openCaseForLead } = await import("@/lib/case_open");
+      relatedCase = await openCaseForLead(id, staffActor(staff));
+    }
+    return json({ ...result, case: relatedCase });
   });
 }

@@ -10,7 +10,7 @@ export const ACTIONS = [
 export type ActionId = (typeof ACTIONS)[number]["id"];
 
 export const MODULES = [
-  { id: "dashboard", label: "داشبورد", href: "/", group: "" },
+  { id: "dashboard", label: "خانه", href: "/crm", group: "" },
   { id: "contacts", label: "مخاطبان", href: "/contacts", group: "CRM" },
   { id: "leads", label: "سرنخ‌ها", href: "/leads", group: "CRM" },
   { id: "pipeline", label: "قیف فروش", href: "/pipeline", group: "CRM" },
@@ -293,5 +293,6 @@ export function menusFor(permissions: Record<string, string[]>, adminPanel: bool
     return (permissions[item.id] ?? []).includes("view");
   }).map((item) => item.href as string);
   if ((permissions.tasks ?? []).includes("view") || (permissions.leads ?? []).includes("view")) hrefs.push("/today");
+  if ((permissions.dashboard ?? []).includes("view")) hrefs.push("/tools");
   return hrefs;
 }

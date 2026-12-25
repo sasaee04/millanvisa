@@ -1,255 +1,152 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { AlertTriangle, Clock3, Filter, Inbox, Percent, Users, Wallet } from "lucide-react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
-import { SOURCES, labelOf } from "@/lib/catalog";
-import { formatEuro, formatJalali, localizeStageWords, toFaDigits } from "@/lib/format";
-import { useChartTheme } from "@/lib/chartTheme";
-import type { Activity, CaseRecord, Lead } from "@/lib/types";
-import { Funnel, SkeletonBlock, StatCard, Timeline } from "@/components/ui";
+import { formatEuro } from "@/lib/format";
 
-type Dash = {
-  stats: {
-    totals: { leads: number; cases: number; newThisWeek: number; pipelineValue: number; overdue: number };
-    kpis: {
-      avgFirstResponseHours: number | null;
-      qualifiedRate: number;
-      consultRate: number;
-      contractRate: number;
-      avgDocsDays: number | null;
-      deficientRate: number;
-      overdue: number;
-      outcomeRate: number;
-      avgSatisfaction: number | null;
-      referrals: number;
-    };
-    byStage: { id: string; label: string; count: number }[];
-    sources: { id: string; count: number }[];
-    conversions: { from: string; to: string; rate: number }[];
-    timePerStage: { label: string; days: number }[];
-    pipelineByStage: { label: string; value: number }[];
-  };
-  activities: Activity[];
-  leads: Lead[];
-  cases: CaseRecord[];
-};
+type Service = { process_key: string; name: string; description: string | null; is_sample: boolean };
+type Price = { id: string; title: string; amount_eur: number; is_sample: boolean };
+type Country = { id: string; label: string };
+type Faq = { id: string; question: string; answer: string };
+type Post = { slug: string; title: string };
+type Testimonial = { id: string; display_name: string; body: string };
 
-type Today = {
-  tasks: { id: string; title: string; due_at: string | null; lead_id: string | null; lead_name: string | null; assignee_name: string | null }[];
-};
-
-export default function DashboardPage() {
-  const chart = useChartTheme();
-  const [data, setData] = useState<Dash | null>(null);
-  const [error, setError] = useState("");
-  const [report, setReport] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [name, setName] = useState("کارشناس");
-  const [today, setToday] = useState<Today | null>(null);
-  const [intel, setIntel] = useState<{
-    stalled: { lead_id: string; customer_name: string; deal_title: string; days_since_proposal: number; risk_level: string; stall_reason: string; value_eur: number; is_sample?: boolean }[];
-    at_risk: { lead_id: string; name: string; risk_label: string; reason: string; next_best_action: string; is_sample: boolean }[];
-    pending_agent_actions: number;
-    weighted_pipeline_eur: number;
-  } | null>(null);
+export default function PublicHomePage() {
+  const [services, setServices] = useState<Service[]>([]);
+  const [prices, setPrices] = useState<Price[]>([]);
+  const [countries, setCountries] = useState<Country[]>([]);
+  const [faqs, setFaqs] = useState<Faq[]>([]);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
 
   useEffect(() => {
-    api<Dash>("/api/dashboard").then(setData).catch((err) => setError(err.message));
-    api<NonNullable<typeof intel>>("/api/intelligence").then(setIntel).catch(() => setIntel(null));
-    api<{ staff: { name: string } }>("/api/me").then((me) => setName(me.staff.name)).catch(() => undefined);
-    api<Today>("/api/os?view=today").then(setToday).catch(() => setToday(null));
+    api<{ services: Service[] }>("/api/public/services").then((data) => setServices(data.services)).catch(() => setServices([]));
+    api<{ prices: Price[] }>("/api/public/site?view=pricing").then((data) => setPrices(data.prices)).catch(() => setPrices([]));
+    api<{ countries: Country[] }>("/api/public/site?view=countries").then((data) => setCountries(data.countries)).catch(() => setCountries([]));
+    api<{ faqs: Faq[] }>("/api/public/site?view=faq").then((data) => setFaqs(data.faqs)).catch(() => setFaqs([]));
+    api<{ posts: Post[] }>("/api/public/site?view=blog").then((data) => setPosts(data.posts)).catch(() => setPosts([]));
+    api<{ items: Testimonial[] }>("/api/public/site?view=testimonials").then((data) => setTestimonials(data.items)).catch(() => setTestimonials([]));
   }, []);
 
-  async function weeklyReport() {
-    setBusy(true);
-    try {
-      const result = await api<{ text: string }>("/api/ai/skill", {
-        method: "POST",
-        body: JSON.stringify({ skill: "case-status-report" }),
-      });
-      setReport(result.text);
-    } catch (err) {
-      setReport(err instanceof Error ? err.message : "گزارش ساخته نشد");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (error) return <div className="banner">{error}</div>;
-  if (!data) return <SkeletonBlock rows={6} />;
-  const { stats } = data;
-  const sourceData = stats.sources.map((s) => ({ name: labelOf(SOURCES, s.id), value: s.count }));
-  const hour = new Date().getHours();
-  const greet = hour < 12 ? "صبح بخیر" : hour < 17 ? "روز بخیر" : "عصر بخیر";
-  const spark = stats.byStage.map((row) => row.count);
-
   return (
-    <div className="grid">
-      <section className="hero">
-        <div className="muted" style={{ color: "rgba(248,250,252,.78)" }}>میز کار میلان ویزا</div>
-        <h1>{greet}، {name}</h1>
-        <p>شاخص‌ها از داده‌های همین سامانه محاسبه می‌شوند. ردیف‌های نمونه با برچسب مشخص شده‌اند.</p>
-        <div className="action-bar" style={{ marginTop: 8 }}>
-          <button className="btn" disabled={busy} onClick={weeklyReport}>گزارش هفتگی وضعیت</button>
-          <Link className="btn secondary" href="/today">کار امروز</Link>
-          <Link className="btn secondary" href="/approvals">صف تأیید</Link>
+    <div className="welcome-page">
+      <div className="welcome-glow" style={{ top: -120, right: -80, width: 420, height: 420, background: "rgba(37,99,235,.28)" }} />
+      <div className="welcome-glow" style={{ top: "30%", left: -120, width: 480, height: 480, background: "rgba(79,70,229,.28)" }} />
+      <div className="welcome-grid" />
+      <header className="public-home-bar">
+        <Link href="/" style={{ display: "flex", gap: 12, alignItems: "center", color: "#fff" }}>
+          <span className="brand-mark" style={{ width: 48, height: 48, borderRadius: 16, background: "linear-gradient(135deg,#4f46e5,#7c3aed,#f59e0b)" }}>M</span>
+          <strong style={{ fontSize: 24 }}>millan<span style={{ color: "#818cf8" }}>visa</span></strong>
+        </Link>
+        <nav className="public-home-nav" aria-label="صفحه‌های عمومی">
+          <Link href="/countries">کشورها</Link>
+          <Link href="/pricing">هزینه‌ها</Link>
+          <Link href="/testimonials">نظرات</Link>
+          <Link href="/faq">پرسش‌ها</Link>
+          <Link href="/blog">وبلاگ</Link>
+          <Link href="/contact">تماس</Link>
+          <Link href="/track">پیگیری</Link>
+          <Link href="/login">ورود</Link>
+        </nav>
+      </header>
+      <main className="public-home-main">
+        <div className="public-home-kicker">
+          <span style={{ width: 8, height: 8, borderRadius: 999, background: "#34d399" }} />
+          پرتال میلان ویزا · شروع از همین صفحه
+        </div>
+        <h1>مسیر ویزا را از ارزیابی تا نتیجه در یک پرونده دنبال کنید</h1>
+        <p>درخواست را ثبت کنید، وارد حساب شوید و وضعیت واقعی مدارک، پرداخت و نوبت را در دوقلوی دیجیتال ببینید. صدور ویزا تضمین نمی‌شود.</p>
+        <div className="public-home-cta">
+          <Link href="/assessment" className="btn">ارزیابی رایگان شانس ویزا</Link>
+          <Link href="/apply" className="btn secondary public-home-secondary">ثبت درخواست</Link>
+          <Link href="/login" className="btn secondary public-home-secondary">ورود</Link>
+        </div>
+      </main>
+
+      <section className="public-home-section">
+        <h2>خدمات</h2>
+        {services.length === 0 ? <p className="muted">خدمت فعالی در کاتالوگ ثبت نشده است. <Link href="/apply">ثبت درخواست</Link></p> : null}
+        <div className="public-home-grid">
+          {services.map((item) => (
+            <Link key={item.process_key} href="/apply" className="card public-home-card">
+              <strong>{item.name}</strong>
+              <div className="muted">{item.description || "از کاتالوگ خدمات"}{item.is_sample ? " · نمونه" : ""}</div>
+            </Link>
+          ))}
         </div>
       </section>
-      <div className="grid kpis">
-        <StatCard label="سرنخ‌ها" value={toFaDigits(stats.totals.leads)} hint={`${toFaDigits(stats.totals.newThisWeek)} مورد در ۷ روز`} icon={<Users size={18} />} trend={{ label: `${toFaDigits(stats.totals.newThisWeek)} سرنخ تازه`, dir: "up" }} spark={spark} />
-        <StatCard label="ارزش قیف" value={formatEuro(stats.totals.pipelineValue)} hint="برآورد نمونه، هزینه سایت اعلام نشده" icon={<Wallet size={18} />} />
-        <StatCard label="واجد شرایط" value={`${toFaDigits(stats.kpis.qualifiedRate)}٪`} hint="داغ و گرم از کل سرنخ‌ها" icon={<Percent size={18} />} />
-        <StatCard label="پرونده عقب‌افتاده" value={toFaDigits(stats.kpis.overdue)} hint="موعد گذشته و هنوز باز" icon={<AlertTriangle size={18} />} trend={{ label: stats.kpis.overdue ? "نیاز به پیگیری" : "بدون تأخیر", dir: stats.kpis.overdue ? "down" : "up" }} />
-        <StatCard label="زمان اولین پاسخ" value={stats.kpis.avgFirstResponseHours == null ? "—" : `${toFaDigits(stats.kpis.avgFirstResponseHours)} ساعت`} icon={<Clock3 size={18} />} />
-        <StatCard label="تبدیل به مشاوره" value={`${toFaDigits(stats.kpis.consultRate)}٪`} icon={<Filter size={18} />} />
-        <StatCard label="مشاوره به قرارداد" value={`${toFaDigits(stats.kpis.contractRate)}٪`} />
-        <StatCard label="نتیجه پرونده‌ها" value={`${toFaDigits(stats.kpis.outcomeRate)}٪`} hint="تأیید از تعیین‌تکلیف‌شده‌ها" />
-        <StatCard label="زمان جمع‌آوری مدارک" value={stats.kpis.avgDocsDays == null ? "—" : `${toFaDigits(stats.kpis.avgDocsDays)} روز`} />
-        <StatCard label="نقص مدارک" value={`${toFaDigits(stats.kpis.deficientRate)}٪`} />
-        <StatCard label="رضایت" value={stats.kpis.avgSatisfaction == null ? "—" : toFaDigits(stats.kpis.avgSatisfaction)} />
-        <StatCard label="سرنخ معرفی‌شده" value={toFaDigits(stats.kpis.referrals)} />
-        <StatCard label="ارزش وزنی قیف" value={intel ? formatEuro(intel.weighted_pipeline_eur) : "—"} hint="ارزش × احتمال برد" />
-        <StatCard label="صف تأیید" value={intel ? toFaDigits(intel.pending_agent_actions) : "—"} hint="پیشنهاد در انتظار تأیید انسانی" icon={<Inbox size={18} />} />
-      </div>
-      <div className="grid charts">
-        <div className="card">
-          <h3>قیف مراحل</h3>
-          <Funnel rows={stats.byStage.map((row) => ({ label: row.label, count: row.count }))} />
+
+      <section className="public-home-section">
+        <h2>کشورها</h2>
+        {countries.length === 0 ? <p className="muted">راهنمای کشوری ثبت نشده است. <Link href="/countries">صفحه کشورها</Link></p> : null}
+        <div className="public-home-grid">
+          {countries.map((item) => (
+            <Link key={item.id} href="/countries" className="card public-home-card"><strong>{item.label}</strong></Link>
+          ))}
         </div>
-        <div className="card">
-          <h3>کار امروز</h3>
-          {!today ? <p className="muted">در حال خواندن وظایف...</p> : null}
-          {today && today.tasks.length === 0 ? <p className="muted">وظیفه بازی برای امروز نیست.</p> : null}
-          {today?.tasks.slice(0, 6).map((task) => (
-            <div key={task.id} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
-              <strong>{task.title}</strong>
-              <div className="muted">{task.lead_name ?? "بدون سرنخ"} · {formatJalali(task.due_at, true)}</div>
-              {task.lead_id ? <Link href={`/leads/${task.lead_id}`}>مشاهده سرنخ</Link> : null}
+      </section>
+
+      <section className="public-home-section">
+        <h2>هزینه‌ها</h2>
+        {prices.length === 0 ? <p className="muted">قیمتی ثبت نشده است. <Link href="/pricing">فهرست هزینه‌ها</Link></p> : null}
+        <div className="public-home-grid">
+          {prices.slice(0, 6).map((item) => (
+            <div key={item.id} className="card public-home-card">
+              <strong>{item.title}</strong>
+              <div>{formatEuro(item.amount_eur)}{item.is_sample ? " · نمونه" : ""}</div>
             </div>
           ))}
-          <p><Link href="/today">رفتن به کار امروز</Link></p>
         </div>
-      </div>
-      {intel ? (
-        <div className="grid charts">
-          <div className="card">
-            <h3>فرصت‌های معطل</h3>
-            {intel.stalled.length === 0 ? <p className="muted">پیشنهاد معطلی در ۹۰ روز اخیر نیست.</p> : null}
-            {intel.stalled.slice(0, 6).map((item) => (
-              <div key={item.lead_id} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
-                <Link href={`/leads/${item.lead_id}`}><strong>{item.customer_name}</strong></Link> {item.is_sample ? <span className="sample">نمونه</span> : null}
-                <div className="muted">{item.deal_title} · {toFaDigits(item.days_since_proposal)} روز · {formatEuro(item.value_eur)}</div>
-                <div className="muted">{item.stall_reason}</div>
-              </div>
-            ))}
+      </section>
+
+      <section className="public-home-section">
+        <h2>نظرات</h2>
+        {testimonials.length === 0 ? <p className="muted">نظر منتشرشده‌ای نیست. <Link href="/testimonials">صفحه نظرات</Link></p> : null}
+        <div className="public-home-grid">
+          {testimonials.slice(0, 3).map((item) => (
+            <div key={item.id} className="card public-home-card">
+              <strong>{item.display_name}</strong>
+              <p className="muted">{item.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="public-home-section">
+        <h2>پرسش‌ها</h2>
+        {faqs.length === 0 ? <p className="muted">پرسشی ثبت نشده است. <Link href="/faq">پایگاه پرسش</Link></p> : null}
+        {faqs.slice(0, 4).map((item) => (
+          <div key={item.id} className="card public-home-card" style={{ marginBottom: 12 }}>
+            <strong>{item.question}</strong>
+            <p className="muted">{item.answer}</p>
           </div>
-          <div className="card">
-            <h3>مشتریان در معرض ریزش و اقدام بعدی</h3>
-            {intel.at_risk.length === 0 ? <p className="muted">مورد پرریسکی ثبت نشده است.</p> : null}
-            {intel.at_risk.map((item) => (
-              <div key={item.lead_id} style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
-                <Link href={`/leads/${item.lead_id}`}><strong>{item.name}</strong></Link> {item.is_sample ? <span className="sample">نمونه</span> : null}
-                <div className="muted">{item.risk_label}: {item.reason}</div>
-                <div>اقدام بعدی: {item.next_best_action}</div>
-              </div>
-            ))}
-            {intel.pending_agent_actions ? <p><Link href="/approvals">رفتن به صف تأیید</Link></p> : null}
-          </div>
+        ))}
+      </section>
+
+      <section className="public-home-section">
+        <h2>وبلاگ</h2>
+        {posts.length === 0 ? <p className="muted">مطلب منتشرشده‌ای نیست. <Link href="/blog">وبلاگ</Link></p> : null}
+        <div className="public-home-grid">
+          {posts.slice(0, 3).map((item) => (
+            <Link key={item.slug} href={`/blog/${item.slug}`} className="card public-home-card"><strong>{item.title}</strong></Link>
+          ))}
         </div>
-      ) : null}
-      <div className="grid charts">
-        <div className="card">
-          <h3>تبدیل مراحل قیف</h3>
-          <div style={{ height: 280 }}>
-            <ResponsiveContainer>
-              <BarChart data={stats.byStage}>
-                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: chart.tick }} reversed />
-                <YAxis tickFormatter={(v) => toFaDigits(v)} tick={{ fill: chart.tick }} orientation="right" />
-                <Tooltip formatter={(v) => toFaDigits(Number(v))} contentStyle={{ background: chart.tooltipBg, color: chart.tooltipInk, borderColor: chart.grid }} />
-                <Bar dataKey="count" fill={chart.bar} radius={[8, 8, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+      </section>
+
+      <footer className="public-home-footer">
+        <div className="public-home-nav">
+          <Link href="/apply">ثبت درخواست</Link>
+          <Link href="/assessment">ارزیابی</Link>
+          <Link href="/track">پیگیری</Link>
+          <Link href="/contact">تماس</Link>
+          <Link href="/faq">پرسش‌ها</Link>
+          <Link href="/blog">وبلاگ</Link>
+          <Link href="/login">ورود</Link>
+          <Link href="/register">ثبت‌نام متقاضی</Link>
         </div>
-        <div className="card">
-          <h3>منبع سرنخ‌ها</h3>
-          <div style={{ height: 280 }}>
-            <ResponsiveContainer>
-              <PieChart>
-                <Pie data={sourceData} dataKey="value" nameKey="name" outerRadius={90}>
-                  {sourceData.map((_, i) => (
-                    <Cell key={i} fill={chart.colors[i % chart.colors.length]} />
-                  ))}
-                </Pie>
-                <Tooltip contentStyle={{ background: chart.tooltipBg, color: chart.tooltipInk, borderColor: chart.grid }} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-        <div className="card">
-          <h3>زمان ماندن در مرحله (روز)</h3>
-          <div style={{ height: 260 }}>
-            <ResponsiveContainer>
-              <BarChart data={stats.timePerStage}>
-                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: chart.tick }} reversed />
-                <YAxis tickFormatter={(v) => toFaDigits(v)} tick={{ fill: chart.tick }} orientation="right" />
-                <Tooltip formatter={(v) => toFaDigits(Number(v))} contentStyle={{ background: chart.tooltipBg, color: chart.tooltipInk, borderColor: chart.grid }} />
-                <Bar dataKey="days" name="روز" fill={chart.barAlt} radius={[8, 8, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-        <div className="card">
-          <h3>ارزش قیف درآمد</h3>
-          <div style={{ height: 260 }}>
-            <ResponsiveContainer>
-              <BarChart data={stats.pipelineByStage}>
-                <CartesianGrid strokeDasharray="3 3" stroke={chart.grid} />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: chart.tick }} reversed />
-                <YAxis tickFormatter={(v) => toFaDigits(v)} tick={{ fill: chart.tick }} orientation="right" />
-                <Tooltip formatter={(v) => formatEuro(Number(v))} contentStyle={{ background: chart.tooltipBg, color: chart.tooltipInk, borderColor: chart.grid }} />
-                <Bar dataKey="value" fill={chart.gold} radius={[8, 8, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-      {report ? (
-        <div className="card">
-          <h3>گزارش وضعیت</h3>
-          <textarea className="ai-out" rows={12} value={report} onChange={(e) => setReport(e.target.value)} />
-        </div>
-      ) : null}
-      <div className="card">
-        <h3>آخرین فعالیت‌ها</h3>
-        <Timeline
-          items={data.activities.map((item) => ({
-            id: item.id,
-            title: (
-              <span>
-                {localizeStageWords(item.summary)} {item.lead_id ? <Link href={`/leads/${item.lead_id}`}>مشاهده</Link> : null}
-              </span>
-            ),
-            meta: formatJalali(item.created_at, true),
-          }))}
-        />
-      </div>
+        <p>میلان ویزا · اطلاعات پیگیری عمومی محدود است · صدور ویزا تضمین نمی‌شود</p>
+      </footer>
     </div>
   );
 }

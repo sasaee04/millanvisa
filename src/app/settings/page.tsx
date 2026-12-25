@@ -16,7 +16,8 @@ export default function SettingsPage() {
   const [people, setPeople] = useState<{ id: string; full_name: string; email: string | null; role: string; is_sample: boolean; owner?: boolean }[]>([]);
   const [bpms, setBpms] = useState<{ mode: string; baseUrl: string | null; tokenConfigured: boolean; note: string; secrets: string[]; mappings: { service: string; process_key: string; bpmn_process_key: string }[] } | null>(null);
   const [bpmsUrl, setBpmsUrl] = useState("");
-  const [profile, setProfile] = useState<{ name?: string; email?: string; roleLabel?: string } | null>(null);
+  const [profile, setProfile] = useState<{ name?: string; email?: string; roleLabel?: string; owner?: boolean } | null>(null);
+  const [ownerPassword, setOwnerPassword] = useState("");
 
   useEffect(() => {
     api<{ staff: { realRole?: string; name?: string; email?: string; roleLabel?: string } }>("/api/me").then((data) => {
@@ -58,7 +59,18 @@ export default function SettingsPage() {
           <label className="field">ایمیل<input value={profile?.email ?? ""} readOnly /></label>
           <label className="field">نقش<input value={profile?.roleLabel ?? ""} readOnly /></label>
         </div>
-        <p className="muted">ورود با حساب میزبان انجام می‌شود. این صفحه رمز جداگانه ندارد و تصویر پروفایل از حساب میزبان خوانده می‌شود.</p>
+        <p className="muted">ورود برنامه با ایمیل یا موبایل و رمز عبور است. مالک می‌تواند بدون رمز هم از هویت میزبان وارد شود.</p>
+        {profile?.owner ? (
+          <div className="grid">
+            <label className="field">رمز ورود برنامه<input type="password" value={ownerPassword} onChange={(e) => setOwnerPassword(e.target.value)} /></label>
+            <button className="btn" onClick={async () => {
+              await api("/api/auth/password", { method: "POST", body: JSON.stringify({ password: ownerPassword }) });
+              setSaved("رمز مالک ذخیره شد");
+              setOwnerPassword("");
+            }}>ذخیره رمز مالک</button>
+          </div>
+        ) : null}
+        <button className="btn secondary" onClick={async () => { await api("/api/auth/logout", { method: "POST" }); window.location.href = "/login"; }}>خروج</button>
       </div>
       <div className="card">
         <p>وضعیت کلید: {configured ? "تنظیم شده" : "تنظیم نشده"}</p>

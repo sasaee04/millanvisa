@@ -43,6 +43,7 @@ import { api } from "@/lib/client";
 import { COUNTRIES, SERVICES, SOURCES, countriesForService, labelOf } from "@/lib/catalog";
 import { toFaDigits } from "@/lib/format";
 import { Avatar } from "@/components/ui";
+import { isApplicantPath, isPublicPath } from "@/lib/routes";
 
 const FIELD_LABELS: Record<string, string> = {
   full_name: "نام",
@@ -72,89 +73,64 @@ function displayField(key: string, value: unknown) {
 }
 
 const NAV = [
-  { href: "/", label: "داشبورد", icon: LayoutDashboard, group: "" },
-  { href: "/contacts", label: "مخاطبان", icon: Contact, group: "CRM" },
-  { href: "/leads", label: "سرنخ‌ها", icon: Users, group: "CRM" },
-  { href: "/pipeline", label: "قیف فروش / کانبان ۱۰ مرحله‌ای", icon: Kanban, group: "CRM" },
-  { href: "/cases", label: "پرونده‌ها", icon: FolderOpen, group: "CRM" },
-  { href: "/today", label: "وظایف / کار امروز", icon: ListTodo, group: "CRM" },
-  { href: "/tasks", label: "فهرست وظایف", icon: FolderOpen, group: "CRM" },
-  { href: "/processes", label: "فرایند سرنخ تا مشتری", icon: Workflow, group: "فرایندها" },
-  { href: "/cartable", label: "کارتابل", icon: ClipboardCheck, group: "فرایندها" },
-  { href: "/approvals", label: "صف تأیید", icon: ClipboardCheck, group: "فرایندها" },
-  { href: "/catalog", label: "کاتالوگ خدمات", icon: BookOpen, group: "فرایندها" },
-  { href: "/automation", label: "اتوماسیون / قوانین", icon: Settings, group: "فرایندها" },
-  { href: "/booking", label: "رزرو مشاوره", icon: CalendarDays, group: "فرایندها" },
-  { href: "/portals", label: "پرتال", icon: BookOpen, group: "فرایندها" },
-  { href: "/inbox", label: "صندوق پیام", icon: Inbox, group: "عملیات" },
-  { href: "/documents", label: "مدارک", icon: FileSearch, group: "عملیات" },
-  { href: "/finance", label: "مالی", icon: Wallet, group: "عملیات" },
-  { href: "/kb", label: "دانش ویزا", icon: BookOpen, group: "عملیات" },
-  { href: "/reports", label: "گزارش‌ها", icon: BarChart3, group: "عملیات" },
-  { href: "/audit", label: "تغییرات", icon: ScrollText, group: "عملیات" },
-  { href: "/intake", label: "جذب سرنخ", icon: ClipboardPaste, group: "رشد" },
-  { href: "/marketing", label: "بازاریابی", icon: Megaphone, group: "رشد" },
-  { href: "/seo", label: "سئو", icon: FileSearch, group: "رشد" },
-  { href: "/privacy", label: "حریم خصوصی", icon: Shield, group: "سامانه" },
-  { href: "/settings", label: "تنظیمات", icon: Settings, group: "سامانه" },
-  { href: "/admin", label: "نمای کلی مدیریت", icon: ShieldCheck, group: "پنل مدیریت" },
-  { href: "/admin/users", label: "کاربران", icon: Users, group: "پنل مدیریت" },
-  { href: "/admin/roles", label: "نقش‌ها و دسترسی‌ها", icon: Shield, group: "پنل مدیریت" },
-  { href: "/admin/org", label: "ساختار سازمانی", icon: Users, group: "پنل مدیریت" },
-  { href: "/admin/processes", label: "تعریف فرایند", icon: Workflow, group: "پنل مدیریت" },
-  { href: "/admin/forms", label: "فرم‌ساز", icon: ClipboardPaste, group: "پنل مدیریت" },
-  { href: "/admin/cartable", label: "کارتابل مدیریت", icon: ClipboardCheck, group: "پنل مدیریت" },
-  { href: "/admin/cards", label: "شناسنامه و مستندات", icon: BookOpen, group: "پنل مدیریت" },
-  { href: "/admin/contracts", label: "قراردادها و سررسیدها", icon: FileSearch, group: "پنل مدیریت" },
-  { href: "/admin/reports", label: "گزارش‌ساز", icon: BarChart3, group: "پنل مدیریت" },
-  { href: "/admin/settings", label: "تنظیمات سامانه", icon: Settings, group: "پنل مدیریت" },
-  { href: "/notifications", label: "اعلان‌ها", icon: BellRing, group: "خدمات تازه" },
-  { href: "/assistant", label: "دستیار", icon: Sparkles, group: "خدمات تازه" },
-  { href: "/tickets", label: "تیکت‌ها", icon: Ticket, group: "خدمات تازه" },
-  { href: "/assessment", label: "ارزیابی", icon: FileSearch, group: "خدمات تازه" },
-  { href: "/currency", label: "ماشین‌حساب ارز", icon: Calculator, group: "خدمات تازه" },
-  { href: "/blog", label: "وبلاگ", icon: BookOpen, group: "خدمات تازه" },
-  { href: "/countries", label: "کشورها", icon: Globe, group: "خدمات تازه" },
-  { href: "/pricing", label: "هزینه‌ها", icon: Wallet, group: "خدمات تازه" },
-  { href: "/contact", label: "تماس", icon: Contact, group: "خدمات تازه" },
-  { href: "/faq", label: "پرسش‌ها", icon: BookOpen, group: "خدمات تازه" },
-  { href: "/testimonials", label: "نظرات", icon: Users, group: "خدمات تازه" },
-  { href: "/feedback", label: "نظرسنجی", icon: ClipboardCheck, group: "خدمات تازه" },
-  { href: "/referral", label: "معرفی", icon: Users, group: "خدمات تازه" },
-  { href: "/forum", label: "انجمن", icon: Inbox, group: "خدمات تازه" },
-  { href: "/resume", label: "رزومه", icon: ScrollText, group: "خدمات تازه" },
-  { href: "/partner", label: "همکاران", icon: Users, group: "خدمات تازه" },
-  { href: "/interview-sim", label: "تمرین مصاحبه", icon: Mic, group: "خدمات تازه" },
-  { href: "/translation", label: "ترجمه", icon: FileSearch, group: "خدمات تازه" },
-  { href: "/digital-twin", label: "دوقلوی دیجیتال", icon: Sparkles, group: "خدمات تازه" },
-  { href: "/embassy-tracker", label: "پیگیری سفارت", icon: CalendarDays, group: "خدمات تازه" },
-  { href: "/travel-planner", label: "برنامه سفر", icon: Globe, group: "خدمات تازه" },
-  { href: "/remittance", label: "حواله", icon: Wallet, group: "خدمات تازه" },
-  { href: "/biometric-buddy", label: "بیومتریک و همراه", icon: Users, group: "خدمات تازه" },
+  { href: "/crm", label: "خانه", icon: LayoutDashboard, group: "خانه" },
+  { href: "/leads", label: "لیدها", icon: Users, group: "جذب مشتری" },
+  { href: "/pipeline", label: "پایپ‌لاین", icon: Kanban, group: "جذب مشتری" },
+  { href: "/marketing", label: "بازاریابی", icon: Megaphone, group: "جذب مشتری" },
+  { href: "/seo", label: "سئو", icon: FileSearch, group: "جذب مشتری" },
+  { href: "/inbox", label: "صندوق پیام", icon: Inbox, group: "جذب مشتری" },
+  { href: "/cases", label: "پرونده‌ها", icon: FolderOpen, group: "پرونده‌ها" },
+  { href: "/cartable", label: "کارتابل", icon: ClipboardCheck, group: "پرونده‌ها" },
+  { href: "/approvals", label: "تأییدها", icon: ClipboardCheck, group: "پرونده‌ها" },
+  { href: "/documents", label: "مدارک", icon: FileSearch, group: "پرونده‌ها" },
+  { href: "/booking", label: "رزروها", icon: CalendarDays, group: "پرونده‌ها" },
+  { href: "/finance", label: "مالی", icon: Wallet, group: "مالی" },
+  { href: "/kb", label: "پایگاه دانش", icon: BookOpen, group: "دانش و محتوا" },
+  { href: "/blog", label: "وبلاگ", icon: BookOpen, group: "دانش و محتوا" },
+  { href: "/forum", label: "انجمن", icon: Inbox, group: "دانش و محتوا" },
+  { href: "/testimonials", label: "نظرات", icon: Users, group: "دانش و محتوا" },
+  { href: "/admin", label: "پنل مدیریت", icon: ShieldCheck, group: "مدیریت" },
+  { href: "/reports", label: "گزارش‌ها", icon: BarChart3, group: "مدیریت" },
+  { href: "/settings", label: "تنظیمات", icon: Settings, group: "مدیریت" },
+  { href: "/audit", label: "لاگ", icon: ScrollText, group: "مدیریت" },
+  { href: "/tools", label: "ابزارهای هوشمند", icon: Sparkles, group: "مدیریت" },
 ];
 
+const APPLICANT_NAV = [
+  { href: "/me", label: "خانه (دوقلوی دیجیتال)", icon: Sparkles },
+  { href: "/me/case", label: "پرونده من", icon: FolderOpen },
+  { href: "/me/documents", label: "مدارک", icon: FileSearch },
+  { href: "/me/payments", label: "پرداخت‌ها", icon: Wallet },
+  { href: "/me/appointments", label: "نوبت‌ها", icon: CalendarDays },
+  { href: "/me/messages", label: "پیام‌ها/تیکت", icon: Ticket },
+  { href: "/me/settings", label: "تنظیمات", icon: Settings },
+];
+
+const PAGE_HELP: Record<string, string> = {
+  "/crm": "کار امروز، سرنخ‌های نیازمند تماس، پرونده‌های منتظر، تأییدها و پرداخت‌های باز.",
+  "/leads": "فهرست لیدها برای تماس و تبدیل.",
+  "/pipeline": "جابه‌جایی لید در پایپ‌لاین.",
+  "/cases": "پرونده‌های باز و وضعیت هر پرونده.",
+  "/tools": "ابزارهای کم‌استفاده و آزمایشی.",
+  "/me": "دوقلوی دیجیتال پرونده شما از داده واقعی.",
+};
+
 type Me = {
-  staff: { name: string; email: string; role?: string; roleLabel?: string; owner?: boolean; adminPanel?: boolean; menus?: string[] };
+  staff: { name: string; email: string; role?: string; roleLabel?: string; owner?: boolean; adminPanel?: boolean; menus?: string[]; onboardingDone?: boolean };
   gemini: { configured: boolean; model: string; missingMessage: string | null };
 };
 
 const ROLE_NAV: Record<string, string[]> = {
   admin: NAV.map((item) => item.href),
-  sales_manager: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/cartable", "/approvals", "/catalog", "/booking", "/portals", "/inbox", "/cases", "/documents", "/finance", "/kb", "/reports", "/audit", "/automation", "/intake", "/privacy", "/settings", "/notifications", "/assistant", "/tickets", "/blog", "/testimonials", "/contact", "/pricing", "/referral", "/countries", "/assessment", "/resume", "/currency", "/partner", "/feedback", "/interview-sim", "/forum", "/translation", "/remittance", "/embassy-tracker", "/travel-planner", "/digital-twin", "/biometric-buddy", "/faq"],
-  consultant: ["/", "/today", "/pipeline", "/leads", "/contacts", "/tasks", "/processes", "/cartable", "/approvals", "/catalog", "/booking", "/portals", "/inbox", "/cases", "/documents", "/kb", "/privacy", "/notifications", "/assistant", "/tickets", "/assessment", "/resume", "/currency", "/interview-sim", "/translation", "/travel-planner", "/digital-twin", "/embassy-tracker", "/faq", "/countries"],
-  accountant: ["/", "/today", "/finance", "/reports", "/privacy", "/settings", "/currency", "/pricing", "/notifications"],
-  marketing: ["/", "/today", "/inbox", "/intake", "/marketing", "/seo", "/kb", "/reports", "/privacy", "/settings", "/blog", "/testimonials", "/contact", "/pricing", "/countries", "/faq", "/feedback", "/notifications", "/forum"],
-  viewer: ["/", "/privacy", "/notifications", "/faq"],
+  sales_manager: ["/crm", "/leads", "/pipeline", "/marketing", "/inbox", "/cases", "/cartable", "/approvals", "/documents", "/booking", "/finance", "/kb", "/blog", "/forum", "/testimonials", "/reports", "/audit", "/settings", "/tools"],
+  consultant: ["/crm", "/leads", "/pipeline", "/inbox", "/cases", "/cartable", "/approvals", "/documents", "/booking", "/kb", "/tools"],
+  accountant: ["/crm", "/finance", "/reports", "/settings"],
+  marketing: ["/crm", "/inbox", "/marketing", "/seo", "/kb", "/blog", "/testimonials", "/forum", "/reports", "/settings"],
+  viewer: ["/crm"],
 };
 
-const PUBLIC_PATHS = ["/book", "/apply", "/track", "/welcome", "/contact", "/blog", "/testimonials", "/pricing", "/countries", "/assessment", "/feedback", "/faq"];
-
-function isPublicPath(pathname: string) {
-  return pathname.startsWith("/p/") || pathname.startsWith("/pay/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/") || pathname.startsWith("/blog/") || pathname.startsWith("/assessment/") || PUBLIC_PATHS.includes(pathname);
-}
-
 function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  return href === "/crm" || href === "/me" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 }
 
 function NavList({
@@ -205,6 +181,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [tour, setTour] = useState(false);
+  const [tourStep, setTourStep] = useState(0);
+  const [gate, setGate] = useState<"staff" | "applicant" | "guest" | "loading">("loading");
 
   useEffect(() => {
     const saved = localStorage.getItem("mv-theme");
@@ -212,13 +191,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setDark(preferDark);
     document.documentElement.classList.toggle("dark", preferDark);
     setCollapsed(localStorage.getItem("mv-sidebar") === "collapsed");
+    return undefined;
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
     const loadMe = () => {
-      api<Me>(`/api/me?fresh=${Date.now()}`).then((data) => {
-        setMe(data);
-        setRoleError("");
-      }).catch((err) => {
+      api<{ signedIn: boolean; kind: string; home: string; onboardingDone?: boolean }>("/api/auth/session").then((session) => {
+        if (cancelled) return;
+        if (!session.signedIn) {
+          setGate("guest");
+          setMe(null);
+          return;
+        }
+        if (session.kind === "applicant") {
+          setGate("applicant");
+          setMe(null);
+          setTour(!session.onboardingDone);
+          return;
+        }
+        setGate("staff");
+        api<Me>(`/api/me?fresh=${Date.now()}`).then((data) => {
+          if (cancelled) return;
+          setMe(data);
+          setRoleError("");
+          setTour(!data.staff.onboardingDone);
+        }).catch((err) => {
+          if (cancelled) return;
+          setMe(null);
+          setRoleError(err instanceof Error ? err.message : "نقش خوانده نشد");
+        });
+      }).catch(() => {
+        if (cancelled) return;
+        setGate("guest");
         setMe(null);
-        setRoleError(err instanceof Error ? err.message : "نقش خوانده نشد");
       });
     };
     loadMe();
@@ -229,6 +235,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     window.addEventListener("focus", onShow);
     window.addEventListener("pageshow", onShow);
     document.addEventListener("visibilitychange", onShow);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onShow);
+      window.removeEventListener("pageshow", onShow);
+      document.removeEventListener("visibilitychange", onShow);
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    if (gate !== "staff") return;
     api("/api/jobs", { method: "POST" }).catch(() => undefined);
     const loadPending = () => {
       api<{ pending: number }>("/api/agent-actions?count=1").then((data) => setPendingApprovals(data.pending)).catch(() => setPendingApprovals(0));
@@ -237,13 +253,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     window.addEventListener("mv-approvals-changed", loadPending);
     window.addEventListener("focus", loadPending);
     return () => {
-      window.removeEventListener("focus", onShow);
-      window.removeEventListener("pageshow", onShow);
-      document.removeEventListener("visibilitychange", onShow);
       window.removeEventListener("mv-approvals-changed", loadPending);
       window.removeEventListener("focus", loadPending);
     };
-  }, []);
+  }, [gate]);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -264,18 +277,94 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   if (isPublicPath(pathname)) return <>{children}</>;
 
+  if (isApplicantPath(pathname)) {
+    if (gate === "guest") {
+      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+      return <p className="muted" style={{ padding: 24 }}>برای دیدن پرونده وارد شوید.</p>;
+    }
+    if (gate === "staff") {
+      router.replace("/crm");
+      return <p className="muted" style={{ padding: 24 }}>در حال رفتن به میز کار...</p>;
+    }
+    return (
+      <div className="app-shell applicant-shell">
+        <aside className="sidebar">
+          <div className="brand">
+            <span className="brand-mark" aria-hidden="true">M</span>
+            <div>
+              <strong>میلان ویزا</strong>
+              <span>پرونده متقاضی</span>
+            </div>
+          </div>
+          <nav className="nav" aria-label="منوی متقاضی">
+            {APPLICANT_NAV.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link key={item.href} href={item.href} className={isActive(pathname, item.href) ? "active" : ""}>
+                  <Icon size={18} />
+                  <span className="nav-label">{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        </aside>
+        <div className="workspace">
+          <header className="top-chrome">
+            <nav className="crumbs" aria-label="مسیر صفحه">
+              <Link href="/me">خانه</Link>
+              <span>/</span>
+              <strong>{APPLICANT_NAV.find((item) => isActive(pathname, item.href))?.label ?? "پرونده"}</strong>
+            </nav>
+            <button className="icon-btn" onClick={toggleTheme} aria-label={dark ? "حالت روشن" : "حالت تیره"}>
+              {dark ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+          </header>
+          <main className="main page-enter" id="main">{children}</main>
+        </div>
+        <nav className="bottom-nav applicant-bottom" aria-label="ناوبری متقاضی">
+          <Link href="/me" className={pathname === "/me" ? "active" : ""}>خانه</Link>
+          <Link href="/me/case" className={pathname.startsWith("/me/case") ? "active" : ""}>پرونده</Link>
+          <Link href="/me/documents" className={pathname.startsWith("/me/documents") ? "active" : ""}>مدارک</Link>
+          <Link href="/me/messages" className={pathname.startsWith("/me/messages") ? "active" : ""}>پیام</Link>
+          <Link href="/me/settings" className={pathname.startsWith("/me/settings") ? "active" : ""}>حساب</Link>
+        </nav>
+      </div>
+    );
+  }
+
+  if (gate === "guest") {
+    router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    return <p className="muted" style={{ padding: 24 }}>برای ورود به میز کار وارد شوید.</p>;
+  }
+  if (gate === "applicant") {
+    return (
+      <div className="card" style={{ margin: 24 }}>
+        <h1>این بخش فقط برای کارکنان است</h1>
+        <p className="muted">حساب متقاضی به صفحه‌های داخلی دسترسی ندارد.</p>
+        <Link className="btn" href="/me">بازگشت به پرونده من</Link>
+      </div>
+    );
+  }
+
   const roleReady = Boolean(me?.staff.role);
   const allowed = roleReady ? (me?.staff.menus?.length ? me.staff.menus : (ROLE_NAV[me?.staff.role ?? "viewer"] ?? ROLE_NAV.viewer)) : [];
-  const nav = NAV.filter((item) => allowed.includes(item.href) || (item.href === "/admin" && me?.staff.adminPanel));
-  const pathAllowed = !roleReady || allowed.some((href) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`))) || (Boolean(me?.staff.adminPanel) && pathname.startsWith("/admin"));
+  const nav = NAV.filter((item) => allowed.includes(item.href) || (item.href === "/admin" && me?.staff.adminPanel) || item.href === "/tools" || item.href === "/crm");
+  const toolPaths = ["/digital-twin", "/interview-sim", "/translation", "/currency", "/travel-planner", "/embassy-tracker", "/remittance", "/biometric-buddy", "/resume", "/tools"];
+  const pathAllowed = !roleReady
+    || allowed.some((href) => pathname === href || pathname.startsWith(`${href}/`))
+    || (Boolean(me?.staff.adminPanel) && pathname.startsWith("/admin"))
+    || toolPaths.some((href) => pathname === href || pathname.startsWith(`${href}/`))
+    || pathname.startsWith("/cases/")
+    || pathname.startsWith("/leads/")
+    || ["/today", "/tasks", "/contacts", "/catalog", "/automation", "/portals", "/intake", "/privacy", "/notifications", "/assistant", "/tickets", "/contact", "/pricing", "/countries", "/assessment", "/faq", "/feedback", "/referral", "/partner"].some((href) => pathname === href || pathname.startsWith(`${href}/`));
   const current = NAV.find((item) => isActive(pathname, item.href));
   const canWrite = Boolean(me?.staff.role && me.staff.role !== "viewer");
   const bottom = [
-    { href: "/", label: "خانه", icon: LayoutDashboard },
-    { href: "/leads", label: "سرنخ", icon: Users },
-    { href: "/pipeline", label: "قیف", icon: Kanban },
-    { href: "/today", label: "امروز", icon: ListTodo },
-  ].filter((item) => nav.some((entry) => entry.href === item.href) || item.href === "/");
+    { href: "/crm", label: "خانه", icon: LayoutDashboard },
+    { href: "/leads", label: "لید", icon: Users },
+    { href: "/cases", label: "پرونده", icon: FolderOpen },
+    { href: "/approvals", label: "تأیید", icon: ListTodo },
+  ].filter((item) => nav.some((entry) => entry.href === item.href) || item.href === "/crm");
 
   function toggleTheme() {
     const next = !dark;
@@ -326,14 +415,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Menu size={18} />
             </button>
             <nav className="crumbs" aria-label="مسیر صفحه">
-              <Link href="/">خانه</Link>
-              {current && current.href !== "/" ? (
+              <Link href="/crm">خانه</Link>
+              {current && current.href !== "/crm" ? (
                 <>
                   <span>/</span>
                   {current.group ? <><span>{current.group}</span><span>/</span></> : null}
                   <strong>{current.label}</strong>
                 </>
-              ) : <strong>داشبورد</strong>}
+              ) : <strong>خانه</strong>}
             </nav>
             <button className="top-search" onClick={() => window.dispatchEvent(new Event("mv-open-palette"))} aria-label="جستجوی سراسری">
               <Search size={16} />
@@ -372,12 +461,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           </header>
           <main className="main page-enter" id="main">
+            {PAGE_HELP[pathname] ? <p className="muted">{PAGE_HELP[pathname]}</p> : null}
+            {tour ? (
+              <div className="card">
+                <strong>آشنایی با میز کار · قدم {tourStep + 1} از ۳</strong>
+                <p>{["خانه کار امروز را از منوی خانه باز کنید.", "لید را از جذب مشتری باز کنید و بعد از تبدیل، پرونده را ببینید.", "تأییدها و پرداخت‌های باز از همین خانه یک‌کلیکی هستند."][tourStep]}</p>
+                <button className="btn" onClick={async () => {
+                  if (tourStep < 2) setTourStep(tourStep + 1);
+                  else {
+                    await api("/api/auth/onboarding", { method: "POST" }).catch(() => undefined);
+                    setTour(false);
+                  }
+                }}>{tourStep < 2 ? "بعدی" : "پایان آشنایی"}</button>
+              </div>
+            ) : null}
             {me?.gemini.missingMessage ? <div className="banner">{me.gemini.missingMessage}</div> : null}
             {!pathAllowed ? (
               <div className="card">
                 <h1>این بخش برای نقش {me?.staff.roleLabel} باز نیست</h1>
                 <p className="muted">از منو به بخش‌های مجاز بروید.</p>
-                <button className="btn" onClick={() => router.push("/")}>بازگشت به داشبورد</button>
+                <button className="btn" onClick={() => router.push("/crm")}>بازگشت به خانه</button>
               </div>
             ) : null}
             {pathAllowed ? children : null}

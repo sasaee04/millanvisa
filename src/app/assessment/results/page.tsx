@@ -35,6 +35,11 @@ function Results() {
             <p>کشور: {row.country}</p>
             <p>زبان: {row.language_level}</p>
             <p>تمکن: {row.funds_note}</p>
+            <p>قدم بعدی: درخواست را ثبت کنید و حساب بسازید تا پرونده در دوقلوی دیجیتال دیده شود.</p>
+            <div className="action-bar">
+              <a className="btn" href="/register">ساخت حساب و دیدن پرونده</a>
+              <a className="btn secondary" href="/apply">ثبت درخواست</a>
+            </div>
           </div>
         </>
       ) : null}

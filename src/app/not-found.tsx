@@ -4,8 +4,8 @@ export default function NotFound() {
   return (
     <div className="card">
       <h1>صفحه پیدا نشد</h1>
-      <p className="muted">از منو به داشبورد برگردید.</p>
-      <Link className="btn" href="/">بازگشت به داشبورد</Link>
+      <p className="muted">از صفحه اصلی دوباره شروع کنید.</p>
+      <Link className="btn" href="/">بازگشت به صفحه اصلی</Link>
     </div>
   );
 }

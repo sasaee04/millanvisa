@@ -1,4 +1,5 @@
 import { json, requireStaff } from "@/lib/auth";
+import { pendingSessionCookie, runWithSessionCookie, sessionAccount } from "@/lib/app_session";
 import { geminiKeyPresent, currentModel, MISSING_KEY_MESSAGE } from "@/lib/gemini";
 import { MODELS } from "@/lib/catalog";
 import { staffAccess } from "@/lib/os";
@@ -7,8 +8,20 @@ import { buildAccess } from "@/lib/access";
 import { sqlOne } from "@/lib/db";
 
 export async function GET(request: Request) {
+  return runWithSessionCookie(async () => {
+    const response = await readMe(request);
+    const cookie = pendingSessionCookie();
+    if (!cookie) return response;
+    const headers = new Headers(response.headers);
+    headers.append("set-cookie", cookie);
+    return new Response(response.body, { status: response.status, headers });
+  });
+}
+
+async function readMe(request: Request) {
   const staff = await requireStaff(request);
   if (staff instanceof Response) return staff;
+  const account = await sessionAccount(request);
   const model = await currentModel();
   const access = await staffAccess(staff);
   const effective = await buildAccess({
@@ -33,6 +46,8 @@ export async function GET(request: Request) {
       menus: effective.menus,
       permissions: effective.permissions,
       dataScope: effective.dataScope,
+      onboardingDone: account?.onboarding_done ?? false,
+      kind: "staff",
     },
     gemini: {
       configured: geminiKeyPresent(),

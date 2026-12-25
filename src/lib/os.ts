@@ -161,6 +161,14 @@ async function bindIdentity(staff: StaffRef, staffId: string) {
   );
 }
 
+export async function isPlatformOwner(staff: StaffRef) {
+  const owner = await ownerRecord();
+  if (matchesOwner(staff, owner)) return true;
+  if (ownerKnown(owner)) return false;
+  const access = await staffAccess(staff);
+  return access.owner;
+}
+
 export async function staffAccess(staff: StaffRef): Promise<StaffAccess> {
   const email = staff.email.trim().toLowerCase();
   if (!email && !staff.sub) {

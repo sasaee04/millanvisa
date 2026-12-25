@@ -54,10 +54,13 @@ export async function POST(request: Request) {
       phone?: string;
       roles?: string[];
       org_unit_id?: string | null;
+      password?: string;
     } | null;
     const email = String(body?.email ?? "").trim().toLowerCase();
     const name = String(body?.full_name ?? "").trim();
+    const password = String(body?.password ?? "");
     if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: "نام و ایمیل معتبر لازم است" }, 400);
+    if (password.length < 8) return json({ error: "رمز اولیه باید حداقل ۸ نویسه باشد" }, 400);
     const exists = await sqlOne<{ id: string }>("select id from staff_members where lower(email) = $1", [email]);
     if (exists) return json({ error: "این ایمیل قبلاً ثبت شده است" }, 409);
     const id = randomUUID();
@@ -67,6 +70,10 @@ export async function POST(request: Request) {
       [id, name.slice(0, 120), email, body?.phone?.slice(0, 40) || null, body?.org_unit_id || null],
     );
     await sql("insert into staff_role_assignments (staff_id, role_id) values ($1,'viewer') on conflict do nothing", [id]);
+    const { ensureStaffAccount, setAccountPassword } = await import("@/lib/app_session");
+    const account = await ensureStaffAccount({ id, full_name: name, email, phone: body?.phone?.slice(0, 40) || null });
+    const saved = await setAccountPassword(account.id, password);
+    if (!saved.ok) return json({ error: saved.error }, 400);
     await writeAudit({
       actor: staffActor(staff),
       action: "invite",
@@ -90,6 +97,7 @@ export async function PATCH(request: Request) {
       org_unit_id?: string | null;
       full_name?: string;
       phone?: string;
+      password?: string;
     } | null;
     if (!body?.id) return json({ error: "شناسه لازم است" }, 400);
     const row = await sqlOne<{ id: string; role: string; is_sample: boolean }>("select id, role, is_sample from staff_members where id = $1", [body.id]);
@@ -99,6 +107,19 @@ export async function PATCH(request: Request) {
     if (owner && body.roles && !body.roles.includes("admin")) return json({ error: "نقش مالک برنامه همیشه مدیر سیستم است" }, 400);
     if (typeof body.active === "boolean" && !owner) {
       await sql("update staff_members set active = $1 where id = $2", [body.active, body.id]);
+      await sql("update app_accounts set active = $1, updated_at = now() where staff_id = $2", [body.active, body.id]);
+      if (!body.active) await sql("update app_sessions set revoked_at = now() where account_id in (select id from app_accounts where staff_id = $1) and revoked_at is null", [body.id]);
+    }
+    if (body.password) {
+      const staffRow = await sqlOne<{ id: string; full_name: string | null; email: string | null; phone: string | null }>(
+        "select id, full_name, email, phone from staff_members where id = $1",
+        [body.id],
+      );
+      if (!staffRow) return json({ error: "کاربر پیدا نشد" }, 404);
+      const { ensureStaffAccount, setAccountPassword } = await import("@/lib/app_session");
+      const account = await ensureStaffAccount(staffRow);
+      const saved = await setAccountPassword(account.id, body.password);
+      if (!saved.ok) return json({ error: saved.error }, 400);
     }
     if (body.full_name) await sql("update staff_members set full_name = $1 where id = $2", [body.full_name.slice(0, 120), body.id]);
     if (body.phone !== undefined) await sql("update staff_members set phone = $1 where id = $2", [body.phone?.slice(0, 40) || null, body.id]);

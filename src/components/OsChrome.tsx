@@ -64,12 +64,15 @@ export function OsChrome() {
     const open = () => setPalette(true);
     window.addEventListener("keydown", onKey);
     window.addEventListener("mv-open-palette", open);
-    api<{ staff: { role?: string } }>("/api/me").then((data) => setRole(data.staff.role ?? "viewer")).catch(() => setRole("viewer"));
+    const publicPage = pathname.startsWith("/p/") || pathname.startsWith("/pay/") || pathname.startsWith("/blog/") || pathname.startsWith("/assessment/") || pathname === "/me" || pathname.startsWith("/me/") || ["/", "/login", "/register", "/forgot", "/book", "/apply", "/track", "/welcome", "/contact", "/testimonials", "/pricing", "/countries", "/assessment", "/feedback", "/faq"].includes(pathname);
+    if (!publicPage) {
+      api<{ staff: { role?: string } }>("/api/me").then((data) => setRole(data.staff.role ?? "viewer")).catch(() => setRole("viewer"));
+    }
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("mv-open-palette", open);
     };
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     if (!q.trim()) return;
@@ -111,7 +114,7 @@ export function OsChrome() {
     }
   }
 
-  if (pathname.startsWith("/p/") || pathname.startsWith("/pay/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/") || pathname.startsWith("/blog/") || pathname.startsWith("/assessment/") || ["/book", "/apply", "/track", "/welcome", "/contact", "/blog", "/testimonials", "/pricing", "/countries", "/assessment", "/feedback", "/faq"].includes(pathname)) return null;
+  if (pathname.startsWith("/p/") || pathname.startsWith("/pay/") || pathname.startsWith("/finance/invoices/") || pathname.startsWith("/finance/receipts/") || pathname.startsWith("/blog/") || pathname.startsWith("/assessment/") || pathname === "/me" || pathname.startsWith("/me/") || ["/", "/login", "/register", "/forgot", "/book", "/apply", "/track", "/welcome", "/contact", "/blog", "/testimonials", "/pricing", "/countries", "/assessment", "/feedback", "/faq"].includes(pathname)) return null;
 
   return (
     <>

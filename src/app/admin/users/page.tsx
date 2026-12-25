@@ -26,7 +26,9 @@ export default function AdminUsersPage() {
   const [activity, setActivity] = useState<{ actor: string; summary: string; created_at: string }[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [form, setForm] = useState({ full_name: "", email: "", org_unit_id: "" });
+  const [form, setForm] = useState({ full_name: "", email: "", org_unit_id: "", password: "" });
+  const [resetId, setResetId] = useState("");
+  const [resetPassword, setResetPassword] = useState("");
   const [query, setQuery] = useState("");
 
   async function load() {
@@ -50,7 +52,7 @@ export default function AdminUsersPage() {
 
   return (
     <div className="grid" style={{ gap: 20 }}>
-      <PageHeader title="مدیریت کاربران و نقش‌ها" description="دعوت با ایمیل. کاربر تازه‌وارد تا تعیین نقش فقط مشاهده دارد. مالک همیشه مدیر سیستم است." />
+      <PageHeader title="مدیریت کاربران و نقش‌ها" description="کارمند با رمز اولیه ساخته می‌شود. مدیر می‌تواند رمز را بازنشانی و حساب را فعال یا غیرفعال کند. مالک همیشه مدیر سیستم است." />
       {error ? <div className="banner">{error}</div> : null}
       {notice ? <div className="banner">{notice}</div> : null}
       <div className="grid kpis">
@@ -60,9 +62,10 @@ export default function AdminUsersPage() {
         <div className="kpi-tile"><span>غیرفعال</span><strong style={{ color: "var(--hot)" }}>{toFaDigits(blockedCount)}</strong></div>
       </div>
       <div className="card grid">
-        <h3>دعوت کاربر</h3>
+        <h3>ساخت کارمند</h3>
         <label className="field">نام<input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></label>
         <label className="field">ایمیل<input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+        <label className="field">رمز اولیه<input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>
         <label className="field">واحد
           <select value={form.org_unit_id} onChange={(e) => setForm({ ...form, org_unit_id: e.target.value })}>
             <option value="">بدون واحد</option>
@@ -73,11 +76,11 @@ export default function AdminUsersPage() {
         <button className="btn" onClick={async () => {
           try {
             await api("/api/admin/users", { method: "POST", body: JSON.stringify(form) });
-            setNotice("دعوت ثبت شد. ورود با همان ایمیل در Grok Bot انجام می‌شود و تا تعیین نقش فقط مشاهده دارد.");
-            setForm({ full_name: "", email: "", org_unit_id: "" });
+            setNotice("کارمند ساخته شد. ورود با ایمیل و رمز اولیه انجام می‌شود و تا تعیین نقش فقط مشاهده دارد.");
+            setForm({ full_name: "", email: "", org_unit_id: "", password: "" });
             await load();
           } catch (err) { setError(err instanceof Error ? err.message : "دعوت نشد"); }
-        }}>ثبت دعوت</button>
+        }}>ثبت کارمند</button>
       </div>
       <div className="card table-wrap" style={{ borderRadius: 24 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", marginBottom: 12 }}>
@@ -112,12 +115,25 @@ export default function AdminUsersPage() {
                 <td>
                   {user.active ? "فعال" : "غیرفعال"}
                   {!user.owner && !user.is_sample ? <button className="btn secondary" onClick={async () => { await api("/api/admin/users", { method: "PATCH", body: JSON.stringify({ id: user.id, active: !user.active }) }); await load(); }}>{user.active ? "غیرفعال" : "فعال"}</button> : null}
+                  {!user.is_sample ? <button className="btn secondary" onClick={() => setResetId(user.id)}>بازنشانی رمز</button> : null}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {resetId ? (
+        <div className="card grid">
+          <h3>بازنشانی رمز</h3>
+          <label className="field">رمز تازه<input type="password" value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} /></label>
+          <button className="btn" onClick={async () => {
+            await api("/api/admin/users", { method: "PATCH", body: JSON.stringify({ id: resetId, password: resetPassword }) });
+            setNotice("رمز بازنشانی شد. نشست‌های قبلی بسته شد.");
+            setResetId("");
+            setResetPassword("");
+          }}>ذخیره رمز</button>
+        </div>
+      ) : null}
       <div className="card">
         <h3>فعالیت اخیر</h3>
         {activity.map((item, index) => <div key={index} className="muted">{item.actor}: {item.summary} · {formatJalali(item.created_at, true)}</div>)}
