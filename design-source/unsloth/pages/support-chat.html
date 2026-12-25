@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پشتیبانی و گفتگو | millanvisa</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+    <div class="min-h-screen flex">
+        
+        <!-- سایدبار (هماهنگ با کل سامانه) -->
+        <aside class="hidden lg:flex flex-col w-72 bg-white border-l border-slate-100 p-6 justify-between">
+            <div>
+                <div class="flex items-center gap-3 mb-10 px-2">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-200">
+                        M
+                    </div>
+                    <span class="text-xl font-bold tracking-tight text-slate-900">millan<span class="text-indigo-600">visa</span></span>
+                </div>
+
+                <nav class="space-y-1.5">
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        📊 داشبورد من
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        📁 پرونده‌های ویزا
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        📄 بارگذاری مدارک
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-50 text-indigo-600 font-medium text-sm transition">
+                        💬 پیام‌ها و پشتیبانی <span class="mr-auto bg-indigo-100 text-indigo-600 text-xs px-2 py-0.5 rounded-full">۲</span>
+                    </a>
+                    <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-slate-600 hover:bg-slate-50 font-medium text-sm transition">
+                        ⚙️ تنظیمات حساب
+                    </a>
+                </nav>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 rounded-xl text-red-600 hover:bg-red-50 font-medium text-sm transition">
+                    🚪 خروج از حساب
+                </a>
+            </div>
+        </aside>
+
+        <!-- محتوای اصلی چت و پشتیبانی -->
+        <main class="flex-1 flex flex-col min-w-0">
+            
+            <!-- هدر صفحه -->
+            <header class="h-20 bg-white border-b border-slate-100 px-6 sm:px-8 flex items-center justify-between">
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900">پشتیبانی و گفتگو با مشاور 💬</h1>
+                    <p class="text-xs sm:text-sm text-slate-500">سوالات حقوقی و پرونده‌ای خود را مستقیماً با وکیل خود مطرح کنید.</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border-2 border-indigo-600">
+                    <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop&crop=faces" alt="Profile" class="w-full h-full object-cover">
+                </div>
+            </header>
+
+            <!-- بدنه چت (محیط گفتگو) -->
+            <div class="p-6 sm:p-8 max-w-5xl w-full mx-auto flex-1 flex flex-col">
+                
+                <div class="bg-white rounded-2xl border border-slate-100 shadow-sm flex-1 flex flex-col overflow-hidden">
+                    
+                    <!-- اطلاعات مشاور در بالای چت -->
+                    <div class="p-4 sm:p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                        <div class="flex items-center gap-3">
+                            <div class="relative">
+                                <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop" alt="Lawyer" class="w-12 h-12 rounded-full object-cover border border-slate-200">
+                                <span class="absolute bottom-0 left-0 w-3.5 h-3.5 bg-emerald-500 border-2 border-white rounded-full"></span>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-slate-900 text-sm">دکتر آرش سعیدی</h3>
+                                <span class="text-xs text-slate-500">وکیل رسمی مهاجرت و مشاور پرونده شما</span>
+                            </div>
+                        </div>
+                        <span class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700">پاسخگویی فعال</span>
+                    </div>
+
+                    <!-- پیام‌ها -->
+                    <div class="p-6 flex-1 space-y-6 overflow-y-auto max-h-[400px]">
+                        
+                        <!-- پیام مشاور -->
+                        <div class="flex items-start gap-3 max-w-lg">
+                            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop" alt="Lawyer" class="w-8 h-8 rounded-full object-cover mt-1">
+                            <div>
+                                <div class="bg-slate-100 p-4 rounded-2xl rounded-tr-none text-sm text-slate-700 leading-relaxed">
+                                    سلام علی عزیز. مدارک تحصیلی شما بررسی شد. مدرک ریزنمرات مشکلی ندارد، اما لطفاً گواهی تمکن مالی را با تاریخ روز جدید بارگذاری کنید.
+                                </div>
+                                <span class="text-[10px] text-slate-400 mt-1 block px-1">دیروز، ساعت ۱۴:۳۰</span>
+                            </div>
+                        </div>
+
+                        <!-- پیام کاربر -->
+                        <div class="flex items-start gap-3 max-w-lg mr-auto flex-row-reverse">
+                            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop" alt="User" class="w-8 h-8 rounded-full object-cover mt-1">
+                            <div>
+                                <div class="bg-indigo-600 text-white p-4 rounded-2xl rounded-tl-none text-sm leading-relaxed shadow-md shadow-indigo-100">
+                                    سلام دکتر. چشم، فردا صبح از بانک می‌گیرم و آپلود می‌کنم. ممنون از راهنماییتون.
+                                </div>
+                                <span class="text-[10px] text-slate-400 mt-1 block px-1 text-left">دیروز، ساعت ۱۵:۱۰</span>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- باکس ارسال پیام -->
+                    <div class="p-4 sm:p-6 border-t border-slate-100 bg-white">
+                        <form class="flex items-center gap-3">
+                            <button type="button" class="p-3 rounded-xl bg-slate-50 text-slate-500 hover:bg-slate-100 transition" title="پیوست فایل">
+                                📎
+                            </button>
+                            <input type="text" placeholder="پیام خود را بنویسید..." class="flex-1 px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-indigo-600 text-sm transition bg-slate-50/50">
+                            <button type="submit" class="px-6 py-3 rounded-xl bg-indigo-600 text-white font-medium text-sm shadow-lg shadow-indigo-200 hover:bg-indigo-700 transition">
+                                ارسال
+                            </button>
+                        </form>
+                    </div>
+
+                </div>
+
+            </div>
+        </main>
+
+    </div>
+
+</body>
+</html>
