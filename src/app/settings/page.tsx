@@ -51,12 +51,14 @@ export default function SettingsPage() {
         </div>
       </div>
       {message ? <div className="banner">{message}</div> : null}
-      <div className="card">
-        <h3 style={{ marginTop: 0 }}>حساب کاربری</h3>
-        <p>نام: {profile?.name ?? "—"}</p>
-        <p>ایمیل: {profile?.email ?? "—"}</p>
-        <p>نقش: {profile?.roleLabel ?? "—"}</p>
-        <p className="muted">ورود و رمز عبور با حساب میزبان انجام می‌شود. این صفحه رمز جداگانه ندارد.</p>
+      <div className="card" style={{ borderRadius: 24 }}>
+        <h3 style={{ marginTop: 0, paddingBottom: 12, borderBottom: "1px solid var(--line)" }}>حساب کاربری</h3>
+        <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
+          <label className="field">نام کامل<input value={profile?.name ?? ""} readOnly /></label>
+          <label className="field">ایمیل<input value={profile?.email ?? ""} readOnly /></label>
+          <label className="field">نقش<input value={profile?.roleLabel ?? ""} readOnly /></label>
+        </div>
+        <p className="muted">ورود با حساب میزبان انجام می‌شود. این صفحه رمز جداگانه ندارد و تصویر پروفایل از حساب میزبان خوانده می‌شود.</p>
       </div>
       <div className="card">
         <p>وضعیت کلید: {configured ? "تنظیم شده" : "تنظیم نشده"}</p>

@@ -100,7 +100,7 @@ export default function DashboardPage() {
   return (
     <div className="grid">
       <section className="hero">
-        <div className="muted" style={{ color: "rgba(247,241,228,.72)" }}>میز کار میلان ویزا</div>
+        <div className="muted" style={{ color: "rgba(248,250,252,.78)" }}>میز کار میلان ویزا</div>
         <h1>{greet}، {name}</h1>
         <p>شاخص‌ها از داده‌های همین سامانه محاسبه می‌شوند. ردیف‌های نمونه با برچسب مشخص شده‌اند.</p>
         <div className="action-bar" style={{ marginTop: 8 }}>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api } from "@/lib/client";
 import { toFaDigits } from "@/lib/format";
+import { PageHeader } from "@/components/ui";
 
 export default function SeoPage() {
   const [reports, setReports] = useState<{ url: string; status: number; ms?: number; title?: string; description?: string; h1?: string[]; hints?: string[] }[]>([]);
@@ -12,12 +13,15 @@ export default function SeoPage() {
   const [error, setError] = useState("");
   return (
     <div className="grid">
-      <div className="topbar">
-        <div>
-          <h1>سئو milan-visa.com</h1>
-          <p className="muted">ممیزی صفحه، بریف محتوا و پیشنهاد لینک داخلی. جست‌وجوی گوگل در Gemini استفاده نمی‌شود.</p>
-        </div>
-        <button className="btn" onClick={async () => { const data = await api<{ reports: typeof reports; keywords: string[]; internalLinks: string[] }>("/api/seo"); setReports(data.reports); setKeywords(data.keywords); setLinks(data.internalLinks); }}>اجرای ممیزی</button>
+      <PageHeader
+        title="سئو milan-visa.com"
+        description="ممیزی صفحه، بریف محتوا و پیشنهاد لینک داخلی. جست‌وجوی گوگل در Gemini استفاده نمی‌شود."
+        actions={<button className="btn" onClick={async () => { const data = await api<{ reports: typeof reports; keywords: string[]; internalLinks: string[] }>("/api/seo"); setReports(data.reports); setKeywords(data.keywords); setLinks(data.internalLinks); }}>اجرای ممیزی</button>}
+      />
+      <div className="grid kpis">
+        <div className="kpi-tile"><span>صفحه‌های ممیزی‌شده</span><strong>{toFaDigits(reports.length)}</strong></div>
+        <div className="kpi-tile"><span>کلیدواژه پیشنهادی</span><strong style={{ color: "var(--brand)" }}>{toFaDigits(keywords.length)}</strong></div>
+        <div className="kpi-tile"><span>لینک داخلی</span><strong>{toFaDigits(links.length)}</strong></div>
       </div>
       {reports.map((report) => (
         <div key={report.url} className="card">

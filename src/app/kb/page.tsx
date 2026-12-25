@@ -73,7 +73,10 @@ export default function KbPage() {
           <textarea rows={2} value={current.fees ?? ""} onChange={(e) => setCurrent({ ...current, fees: e.target.value })} />
           <h3>پرسش‌های متداول</h3>
           {faqsOf(current).length ? faqsOf(current).map((item) => (
-            <div key={item.q}><strong>{item.q}</strong><p>{item.a}</p></div>
+            <details key={item.q} className="card" style={{ borderRadius: 16 }}>
+              <summary><strong>{item.q}</strong></summary>
+              <p>{item.a}</p>
+            </details>
           )) : <p className="muted">پرسش متداولی ثبت نشده است.</p>}
           <button className="btn" onClick={async () => { await api("/api/kb", { method: "PATCH", body: JSON.stringify(current) }); await load(); }}>ذخیره مقاله</button>
         </div>

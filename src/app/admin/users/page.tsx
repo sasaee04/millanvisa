@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/client";
-import { formatJalali } from "@/lib/format";
+import { formatJalali, toFaDigits } from "@/lib/format";
+import { PageHeader } from "@/components/ui";
 
 type User = {
   id: string;
@@ -26,6 +27,7 @@ export default function AdminUsersPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [form, setForm] = useState({ full_name: "", email: "", org_unit_id: "" });
+  const [query, setQuery] = useState("");
 
   async function load() {
     const data = await api<{ users: User[]; roles: { id: string; label: string }[]; units: { id: string; name: string }[]; activity: typeof activity }>("/api/admin/users");
@@ -37,11 +39,26 @@ export default function AdminUsersPage() {
 
   useEffect(() => { load().catch((err) => setError(err.message)); }, []);
 
+  const visible = useMemo(() => {
+    const needle = query.trim();
+    if (!needle) return users;
+    return users.filter((user) => `${user.full_name} ${user.email ?? ""} ${user.roles.join(" ")}`.includes(needle));
+  }, [users, query]);
+  const activeCount = users.filter((user) => user.active).length;
+  const blockedCount = users.filter((user) => !user.active).length;
+  const adminCount = users.filter((user) => user.owner || user.roles.includes("admin")).length;
+
   return (
-    <div className="grid">
-      <div className="topbar"><div><h1>کاربران</h1><p className="muted">دعوت با ایمیل. کاربر تازه‌وارد تا تعیین نقش فقط مشاهده دارد. مالک همیشه مدیر سیستم است.</p></div></div>
+    <div className="grid" style={{ gap: 20 }}>
+      <PageHeader title="مدیریت کاربران و نقش‌ها" description="دعوت با ایمیل. کاربر تازه‌وارد تا تعیین نقش فقط مشاهده دارد. مالک همیشه مدیر سیستم است." />
       {error ? <div className="banner">{error}</div> : null}
       {notice ? <div className="banner">{notice}</div> : null}
+      <div className="grid kpis">
+        <div className="kpi-tile"><span>کل کاربران</span><strong>{toFaDigits(users.length)}</strong></div>
+        <div className="kpi-tile"><span>فعال</span><strong style={{ color: "var(--ok)" }}>{toFaDigits(activeCount)}</strong></div>
+        <div className="kpi-tile"><span>مدیر سیستم</span><strong style={{ color: "var(--brand)" }}>{toFaDigits(adminCount)}</strong></div>
+        <div className="kpi-tile"><span>غیرفعال</span><strong style={{ color: "var(--hot)" }}>{toFaDigits(blockedCount)}</strong></div>
+      </div>
       <div className="card grid">
         <h3>دعوت کاربر</h3>
         <label className="field">نام<input value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} /></label>
@@ -62,11 +79,15 @@ export default function AdminUsersPage() {
           } catch (err) { setError(err instanceof Error ? err.message : "دعوت نشد"); }
         }}>ثبت دعوت</button>
       </div>
-      <div className="card table-wrap">
+      <div className="card table-wrap" style={{ borderRadius: 24 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", marginBottom: 12 }}>
+          <h3 style={{ margin: 0 }}>فهرست اعضای سامانه</h3>
+          <input className="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="جستجوی نام، ایمیل یا نقش" />
+        </div>
         <table className="table">
           <thead><tr><th>نام</th><th>نقش‌ها</th><th>واحد</th><th>آخرین ورود</th><th>آخرین فعالیت</th><th>وضعیت</th></tr></thead>
           <tbody>
-            {users.map((user) => (
+            {visible.map((user) => (
               <tr key={user.id}>
                 <td>{user.full_name} {user.is_sample ? <span className="sample">نمونه</span> : null}<div className="muted">{user.email}</div></td>
                 <td>

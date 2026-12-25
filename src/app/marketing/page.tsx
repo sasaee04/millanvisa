@@ -59,8 +59,14 @@ export default function MarketingPage() {
 
   return (
     <div className="grid">
-      <PageHeader title="مرکز بازاریابی دیجیتال" description="کمپین، محتوا، پیامک، سئو، GA4، Ads و انتساب درآمد. هر اتصال بدون کلید در حالت نمایشی کار می‌کند." />
+      <PageHeader title="موتور رشد و بازاریابی" description="کمپین، محتوا، پیامک، سئو، GA4، Ads و انتساب درآمد. هر اتصال بدون کلید در حالت نمایشی کار می‌کند و عدد ساختگی نشان داده نمی‌شود." />
       {error ? <div className="banner">{error}</div> : null}
+      <div className="grid kpis">
+        <div className="kpi-tile"><span>جلسه GA4{hub.ga4.mode === "live" ? "" : " · نمونه"}</span><strong>{toFaDigits(hub.ga4.sessions)}</strong></div>
+        <div className="kpi-tile"><span>کاربر GA4{hub.ga4.mode === "live" ? "" : " · نمونه"}</span><strong style={{ color: "var(--brand)" }}>{toFaDigits(hub.ga4.users)}</strong></div>
+        <div className="kpi-tile"><span>تبدیل GA4{hub.ga4.mode === "live" ? "" : " · نمونه"}</span><strong style={{ color: "var(--ok)" }}>{toFaDigits(hub.ga4.conversions)}</strong></div>
+        <div className="kpi-tile"><span>کمپین ثبت‌شده</span><strong>{toFaDigits(hub.campaigns.length)}</strong></div>
+      </div>
       <div className="grid kpis">
         {hub.integrations.map((item) => (
           <div key={item.id} className="card stat-card">

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
 import { STAGES, SOURCES, labelOf } from "@/lib/catalog";
 import { formatEuro, formatJalaliLong, toFaDigits } from "@/lib/format";
-import { Funnel, PageHeader, SkeletonBlock, StatCard } from "@/components/ui";
+import { Funnel, PageHeader, SkeletonBlock } from "@/components/ui";
 
 type Report = {
   funnel: { stage: string; count: number; rate: number; conversion: number }[];
@@ -35,10 +35,10 @@ export default function ReportsPage() {
         }
       />
       <div className="grid kpis">
-        <StatCard label="پیش‌بینی درآمد قیف" value={formatEuro(data.forecast)} />
-        <StatCard label="مطالبات جاری" value={formatEuro(data.aging.current)} />
-        <StatCard label="معوق تا ۳۰ روز" value={formatEuro(data.aging.d30)} />
-        <StatCard label="معوق ۹۰+" value={formatEuro(data.aging.d90)} />
+        <div className="kpi-tile"><span>پیش‌بینی درآمد قیف</span><strong>{formatEuro(data.forecast)}</strong></div>
+        <div className="kpi-tile"><span>مطالبات جاری</span><strong style={{ color: "var(--brand)" }}>{formatEuro(data.aging.current)}</strong></div>
+        <div className="kpi-tile"><span>معوق تا ۳۰ روز</span><strong style={{ color: "var(--ok)" }}>{formatEuro(data.aging.d30)}</strong></div>
+        <div className="kpi-tile"><span>معوق ۹۰+</span><strong style={{ color: "var(--hot)" }}>{formatEuro(data.aging.d90)}</strong></div>
       </div>
       <div className="card">
         <h3>قیف مراحل</h3>

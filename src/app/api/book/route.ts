@@ -43,6 +43,8 @@ export async function POST(request: Request) {
   const phone = canonicalPhone(String(body?.phone ?? ""));
   const startsAt = String(body?.startsAt ?? "");
   const endsAt = String(body?.endsAt ?? "");
+  const sessionType = String(body?.sessionType ?? "").trim();
+  const sessionNote = sessionType === "حضوری" || sessionType === "آنلاین" ? sessionType : "";
   if (name.length < 2) return json({ error: "نام لازم است" }, 400);
   if (!/^09\d{9}$/.test(phone)) return json({ error: "شماره تلفن معتبر نیست" }, 400);
   if (!rateLimit(`book-phone:${phone}`, 3, 60 * 60 * 1000)) {
@@ -85,7 +87,7 @@ export async function POST(request: Request) {
       leadId,
       name,
       phone,
-      notes: "رزرو متقاضی",
+      notes: sessionNote ? `رزرو متقاضی · ${sessionNote}` : "رزرو متقاضی",
       actor: "متقاضی",
     });
   } catch {

@@ -70,8 +70,8 @@ export default function AdminReportsPage() {
           }}>{label}</button>
         ))}
       </div>
-      {on("sla") ? <div className="grid kpis"><div className="card"><div className="muted">رعایت SLA</div><strong>{toFaDigits(data.sla)}٪</strong></div><div className="card"><div className="muted">کار باز</div><strong>{toFaDigits(data.open)}</strong></div></div> : null}
-      {on("returns") ? <div className="card"><div className="muted">نرخ برگشت کارتابل</div><strong>{toFaDigits(data.returnRate)}٪</strong></div> : null}
+      {on("sla") ? <div className="grid kpis"><div className="kpi-tile"><span>رعایت SLA</span><strong>{toFaDigits(data.sla)}٪</strong></div><div className="kpi-tile"><span>کار باز</span><strong style={{ color: "var(--brand)" }}>{toFaDigits(data.open)}</strong></div></div> : null}
+      {on("returns") ? <div className="kpi-tile"><span>نرخ برگشت کارتابل</span><strong>{toFaDigits(data.returnRate)}٪</strong></div> : null}
       {on("bottleneck") ? <div className="card table-wrap"><h3>ماتریس مرحله و گلوگاه</h3><table className="table"><thead><tr><th>مرحله</th><th>تعداد</th><th>SLA گذشته</th><th>رعایت</th><th>میانگین روز</th></tr></thead><tbody>{data.matrix.map((row) => <tr key={row.id}><td>{row.label}{row.bottleneck ? " · گلوگاه" : ""}</td><td>{toFaDigits(row.count)}</td><td>{toFaDigits(row.overdue)}</td><td>{toFaDigits(row.adherence)}٪</td><td>{toFaDigits(row.avgDays)}</td></tr>)}</tbody></table></div> : null}
       {on("workload") ? <div className="card"><h3>بار کاری تیم و کاربر</h3>{data.workload.map((row) => <div key={`${row.team}-${row.name}`}>{row.team} · {faWord(row.name)}: {toFaDigits(row.n)}</div>)}</div> : null}
       {on("trend") ? <div className="card"><h3>روند ماهانه ثبت</h3>{data.trend.map((row) => <div key={row.month}>{formatJalaliMonth(row.month)} · {toFaDigits(row.n)}</div>)}</div> : null}

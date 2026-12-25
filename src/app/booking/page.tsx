@@ -38,26 +38,30 @@ export default function BookingPage() {
     <div className="grid">
       <div className="topbar">
         <div>
-          <h1>رزرو مشاوره</h1>
+          <h1>رزرو وقت مشاوره تخصصی</h1>
           <p className="muted">نوبت‌ها، تقویم مشاوران، عدم حضور و خروجی تقویم. یادآوری‌ها پیش‌نویس می‌مانند تا کارشناس تأیید کند.</p>
         </div>
         <a className="btn secondary" href="/book">صفحه رزرو متقاضی</a>
       </div>
       <div className="grid kpis">
-        <div className="card"><div className="muted">نوبت باز</div><strong>{toFaDigits(data.appointments.filter((a) => a.status === "booked").length)}</strong></div>
-        <div className="card"><div className="muted">عدم حضور</div><strong>{toFaDigits(data.appointments.filter((a) => a.no_show || a.status === "no_show").length)}</strong></div>
-        <div className="card"><div className="muted">زمان آزاد</div><strong>{toFaDigits(data.open.length)}</strong></div>
+        <div className="kpi-tile"><span>نوبت باز</span><strong>{toFaDigits(data.appointments.filter((a) => a.status === "booked").length)}</strong></div>
+        <div className="kpi-tile"><span>عدم حضور</span><strong style={{ color: "var(--hot)" }}>{toFaDigits(data.appointments.filter((a) => a.no_show || a.status === "no_show").length)}</strong></div>
+        <div className="kpi-tile"><span>زمان آزاد</span><strong style={{ color: "var(--brand)" }}>{toFaDigits(data.open.length)}</strong></div>
       </div>
-      <div className="card">
-        <h3>زمان‌های آزاد پیش رو</h3>
-        <div className="chips">
+      <div className="card" style={{ borderRadius: 24 }}>
+        <h3 style={{ marginTop: 0 }}>زمان‌های آزاد پیش رو</h3>
+        <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
           {data.open.slice(0, 12).map((slot) => (
-            <button key={slot.startsAt + slot.staffId} className="chip" onClick={async () => {
+            <button key={slot.startsAt + slot.staffId} className="choice-card" onClick={async () => {
               await api("/api/booking", { method: "POST", body: JSON.stringify({ staffId: slot.staffId, startsAt: slot.startsAt, endsAt: slot.endsAt, name: "نوبت داخلی", notes: "رزرو کارشناس" }) });
               await load();
-            }}>{slot.staffName} · {formatJalali(slot.startsAt, true)}</button>
+            }}>
+              <strong>{slot.staffName}</strong>
+              <span className="muted">{formatJalali(slot.startsAt, true)}</span>
+            </button>
           ))}
         </div>
+        {data.open.length === 0 ? <p className="muted">زمان آزادی ثبت نشده است.</p> : null}
       </div>
       <div className="card">
         <h3>تقویم نوبت‌ها</h3>
