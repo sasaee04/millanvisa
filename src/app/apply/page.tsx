@@ -1,33 +1,50 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { COUNTRIES } from "@/lib/catalog";
 import { JalaliDatePicker, PublicShell, Stepper } from "@/components/ui";
 
 type Service = {
   process_key: string;
   name: string;
   description: string | null;
+  country?: string;
   form_schema: { fields?: { key: string; label: string; type: string; required?: boolean; options?: string[]; showIf?: { field: string; equals: string } | null }[] };
   is_sample: boolean;
 };
 
-export default function ApplyPage() {
+function countryLabel(id?: string) {
+  return COUNTRIES.find((item) => item.id === id)?.label ?? "اسپانیا";
+}
+
+function ApplyForm() {
+  const params = useSearchParams();
   const [services, setServices] = useState<Service[]>([]);
   const [picked, setPicked] = useState("");
   const [step, setStep] = useState(0);
   const [fullName, setFullName] = useState("");
   const [mobile, setMobile] = useState("");
   const [email, setEmail] = useState("");
-  const [form, setForm] = useState<Record<string, string>>({});
+  const [form, setForm] = useState<Record<string, string>>({ destination_country: "اسپانیا" });
   const [done, setDone] = useState("");
   const [tracking, setTracking] = useState("");
   const [error, setError] = useState("");
   const service = services.find((item) => item.process_key === picked);
 
   useEffect(() => {
-    api<{ services: Service[] }>("/api/public/services").then((data) => setServices(data.services)).catch((err) => setError(err.message));
-  }, []);
+    api<{ services: Service[] }>("/api/public/services").then((data) => {
+      const ordered = [...data.services].sort((a, b) => Number(b.country === "spain") - Number(a.country === "spain"));
+      setServices(ordered);
+      const wanted = params.get("service") ?? "";
+      const chosen = ordered.find((item) => item.process_key === wanted) ?? ordered.find((item) => item.country === "spain");
+      if (chosen) {
+        setPicked(chosen.process_key);
+        setForm((prev) => ({ ...prev, destination_country: countryLabel(chosen.country) }));
+      }
+    }).catch((err) => setError(err.message));
+  }, [params]);
 
   function setField(key: string, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -73,7 +90,7 @@ export default function ApplyPage() {
         <div className="card grid">
           <div className="chips">
             {services.map((item) => (
-              <button key={item.process_key} className={`chip ${picked === item.process_key ? "on" : ""}`} onClick={() => { setPicked(item.process_key); setForm({}); }}>
+              <button key={item.process_key} className={`chip ${picked === item.process_key ? "on" : ""}`} onClick={() => { setPicked(item.process_key); setForm({ destination_country: countryLabel(item.country) }); }}>
                 {item.name}{item.is_sample ? " · نمونه" : ""}
               </button>
             ))}
@@ -145,5 +162,13 @@ export default function ApplyPage() {
         </div>
       ) : null}
     </PublicShell>
+  );
+}
+
+export default function ApplyPage() {
+  return (
+    <Suspense fallback={<div className="card" style={{ margin: 24 }}>در حال آماده‌سازی درخواست...</div>}>
+      <ApplyForm />
+    </Suspense>
   );
 }

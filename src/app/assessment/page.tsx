@@ -1,18 +1,27 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
 import { api } from "@/lib/client";
 import { COUNTRIES } from "@/lib/catalog";
 import { PublicShell, Stepper } from "@/components/ui";
 
-const GOALS = ["ویزای تحصیلی", "ویزای کاری", "سرمایه‌گذاری / ثبت شرکت", "ویزای توریستی", "اقامت تمکن مالی"];
+const GOALS = ["ویزای تحصیلی", "ویزای کاری", "الحاق خانواده", "ویزای توریستی", "اقامت تمکن مالی", "دیجیتال نومد", "سرمایه‌گذاری / ثبت شرکت"];
 
-export default function AssessmentPage() {
+function spainLabel(destination: string) {
+  const value = destination.trim().toLowerCase();
+  if (!value || value === "spain" || value === "اسپانیا") return "اسپانیا";
+  return COUNTRIES.find((item) => item.id === value || item.label === destination)?.label ?? "اسپانیا";
+}
+
+function AssessmentForm() {
   const router = useRouter();
+  const params = useSearchParams();
+  const presetGoal = (params.get("goal") ?? "").trim();
+  const goals = useMemo(() => (presetGoal && !GOALS.includes(presetGoal) ? [presetGoal, ...GOALS] : GOALS), [presetGoal]);
   const [step, setStep] = useState(0);
-  const [goal, setGoal] = useState(GOALS[0]);
-  const [country, setCountry] = useState<string>(COUNTRIES[0]?.label ?? "");
+  const [goal, setGoal] = useState(presetGoal || GOALS[0]);
+  const [country, setCountry] = useState(spainLabel(params.get("destination") ?? "Spain"));
   const [language, setLanguage] = useState("مدرک زبان دارم");
   const [funds, setFunds] = useState("تمکن آماده است");
   const [error, setError] = useState("");
@@ -31,12 +40,13 @@ export default function AssessmentPage() {
   }
 
   return (
-    <PublicShell kicker="میلان ویزا · ارزیابی" title="ارزیابی اولیه پرونده" description="چهار پرسش کوتاه. نتیجه شانس سفارت نیست و فقط برای شروع بررسی کارشناس است.">
+    <PublicShell kicker="میلان ویزا · ارزیابی اسپانیا" title="ارزیابی اولیه مسیر اسپانیا" description="مقصد پیش‌فرض اسپانیا است. کشورهای دیگر هم قابل انتخاب‌اند. نتیجه شانس سفارت نیست.">
       <Stepper steps={["هدف", "کشور", "زبان", "تمکن"]} current={step} />
+      {presetGoal ? <p className="muted">هدف نوشته‌شده: {presetGoal}</p> : null}
       {error ? <div className="banner">{error}</div> : null}
       <div className="card grid">
         <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
-          {step === 0 ? GOALS.map((item) => (
+          {step === 0 ? goals.map((item) => (
             <button key={item} type="button" className={`choice-card ${goal === item ? "on" : ""}`} onClick={() => setGoal(item)}><strong>{item}</strong></button>
           )) : null}
           {step === 1 ? COUNTRIES.map((item) => (
@@ -55,5 +65,13 @@ export default function AssessmentPage() {
         </div>
       </div>
     </PublicShell>
+  );
+}
+
+export default function AssessmentPage() {
+  return (
+    <Suspense fallback={<div className="card" style={{ margin: 24 }}>در حال آماده‌سازی ارزیابی...</div>}>
+      <AssessmentForm />
+    </Suspense>
   );
 }

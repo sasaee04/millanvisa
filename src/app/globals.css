@@ -650,6 +650,24 @@ html[dir="rtl"] .funnel-bar > span { margin-inline-start: auto; }
     scroll-behavior: auto !important;
   }
 }
+@keyframes float-slow {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-20px) scale(1.05); }
+}
+.spain-float { animation: float-slow 7s ease-in-out infinite; }
+.spain-float-delayed { animation: float-slow 9s ease-in-out infinite 2s; }
+.spain-ping { animation: spain-ping 1.4s cubic-bezier(0, 0, 0.2, 1) infinite; }
+@keyframes spain-ping {
+  75%, 100% { transform: scale(1.8); opacity: 0; }
+}
+.spain-mesh {
+  background-image: linear-gradient(to right, #1e293b15 1px, transparent 1px), linear-gradient(to bottom, #1e293b15 1px, transparent 1px);
+  background-size: 4rem 4rem;
+}
+body:has(.spain-home) { background: #020617; }
+@media (prefers-reduced-motion: reduce) {
+  .spain-float, .spain-float-delayed, .spain-ping { animation: none; }
+}
 .public-home-bar, .public-home-main, .public-home-section, .public-home-footer {
   position: relative; z-index: 2; max-width: 1120px; margin: 0 auto; padding: 0 24px;
 }

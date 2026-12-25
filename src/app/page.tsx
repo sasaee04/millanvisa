@@ -1,151 +1,201 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { FormEvent, useEffect, useState } from "react";
 import { api } from "@/lib/client";
-import { formatEuro } from "@/lib/format";
+import { toFaDigits } from "@/lib/format";
 
-type Service = { process_key: string; name: string; description: string | null; is_sample: boolean };
-type Price = { id: string; title: string; amount_eur: number; is_sample: boolean };
-type Country = { id: string; label: string };
-type Faq = { id: string; question: string; answer: string };
-type Post = { slug: string; title: string };
-type Testimonial = { id: string; display_name: string; body: string };
+type Home = {
+  gemini: boolean;
+  services: { process_key: string; name: string; description: string | null; is_sample: boolean }[];
+  cards: { city: string; route: string; visa: string; status: string; sample: boolean; example: boolean }[];
+  stats: { value: string; label: string; numeric: boolean }[];
+};
+
+const PUBLIC_LINKS = [
+  ["/countries", "کشورها"],
+  ["/pricing", "هزینه‌ها"],
+  ["/testimonials", "نظرات"],
+  ["/faq", "پرسش‌ها"],
+  ["/blog", "وبلاگ"],
+  ["/contact", "تماس"],
+  ["/track", "پیگیری"],
+  ["/apply", "ثبت درخواست"],
+  ["/register", "ثبت‌نام"],
+] as const;
 
 export default function PublicHomePage() {
-  const [services, setServices] = useState<Service[]>([]);
-  const [prices, setPrices] = useState<Price[]>([]);
-  const [countries, setCountries] = useState<Country[]>([]);
-  const [faqs, setFaqs] = useState<Faq[]>([]);
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [testimonials, setTestimonials] = useState<Testimonial[]>([]);
+  const router = useRouter();
+  const [home, setHome] = useState<Home | null>(null);
+  const [goal, setGoal] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [suggestion, setSuggestion] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    api<{ services: Service[] }>("/api/public/services").then((data) => setServices(data.services)).catch(() => setServices([]));
-    api<{ prices: Price[] }>("/api/public/site?view=pricing").then((data) => setPrices(data.prices)).catch(() => setPrices([]));
-    api<{ countries: Country[] }>("/api/public/site?view=countries").then((data) => setCountries(data.countries)).catch(() => setCountries([]));
-    api<{ faqs: Faq[] }>("/api/public/site?view=faq").then((data) => setFaqs(data.faqs)).catch(() => setFaqs([]));
-    api<{ posts: Post[] }>("/api/public/site?view=blog").then((data) => setPosts(data.posts)).catch(() => setPosts([]));
-    api<{ items: Testimonial[] }>("/api/public/site?view=testimonials").then((data) => setTestimonials(data.items)).catch(() => setTestimonials([]));
+    api<Home>("/api/public/home").then(setHome).catch(() => setHome({ gemini: false, services: [], cards: [], stats: [] }));
   }, []);
 
+  function assessmentHref() {
+    const params = new URLSearchParams({ destination: "Spain" });
+    if (goal.trim()) params.set("goal", goal.trim());
+    return `/assessment?${params.toString()}`;
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setSuggestion("");
+    try {
+      if (home?.gemini && goal.trim()) {
+        const result = await api<{ suggestion: string | null; labelled: boolean }>("/api/public/spain-suggest", {
+          method: "POST",
+          body: JSON.stringify({ goal }),
+        });
+        if (result.suggestion) {
+          setSuggestion(result.suggestion);
+          setBusy(false);
+          return;
+        }
+      }
+      router.push(assessmentHref());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "ارزیابی شروع نشد");
+      setBusy(false);
+    }
+  }
+
   return (
-    <div className="welcome-page">
-      <div className="welcome-glow" style={{ top: -120, right: -80, width: 420, height: 420, background: "rgba(37,99,235,.28)" }} />
-      <div className="welcome-glow" style={{ top: "30%", left: -120, width: 480, height: 480, background: "rgba(79,70,229,.28)" }} />
-      <div className="welcome-grid" />
-      <header className="public-home-bar">
-        <Link href="/" style={{ display: "flex", gap: 12, alignItems: "center", color: "#fff" }}>
-          <span className="brand-mark" style={{ width: 48, height: 48, borderRadius: 16, background: "linear-gradient(135deg,#4f46e5,#7c3aed,#f59e0b)" }}>M</span>
-          <strong style={{ fontSize: 24 }}>millan<span style={{ color: "#818cf8" }}>visa</span></strong>
+    <div className="spain-home relative flex min-h-screen flex-col justify-between overflow-x-hidden bg-slate-950 text-slate-100 antialiased">
+      <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+        <div className="spain-float absolute -top-32 -right-32 h-[500px] w-[500px] rounded-full bg-blue-600/25 blur-[120px]" />
+        <div className="spain-float-delayed absolute top-1/3 -left-32 h-[600px] w-[600px] rounded-full bg-indigo-600/25 blur-[140px]" />
+        <div className="spain-float absolute -bottom-32 right-1/4 h-[450px] w-[450px] rounded-full bg-amber-500/15 blur-[130px]" />
+        <div className="spain-mesh absolute inset-0" />
+      </div>
+
+      <header className="relative z-20 mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6">
+        <div className="flex items-center justify-between gap-3">
+          <Link href="/" className="flex min-w-0 items-center gap-3 text-white">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-amber-500 text-2xl font-black text-white shadow-xl shadow-indigo-600/30">M</span>
+            <span className="truncate text-xl font-black tracking-tight sm:text-2xl">millan<span className="text-indigo-400">visa</span></span>
+          </Link>
+          <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+            <Link href="/login" className="whitespace-nowrap text-xs font-semibold text-slate-300 hover:text-white sm:text-sm">ورود به پنل</Link>
+            <Link href="/assessment?destination=Spain" className="hidden whitespace-nowrap rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 sm:inline-flex sm:text-sm">
+              شروع سفر مهاجرتی ✈️
+            </Link>
+          </div>
+        </div>
+        <Link href="/assessment?destination=Spain" className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-indigo-600/30 hover:bg-indigo-500 sm:hidden">
+          شروع سفر مهاجرتی ✈️
         </Link>
-        <nav className="public-home-nav" aria-label="صفحه‌های عمومی">
-          <Link href="/countries">کشورها</Link>
-          <Link href="/pricing">هزینه‌ها</Link>
-          <Link href="/testimonials">نظرات</Link>
-          <Link href="/faq">پرسش‌ها</Link>
-          <Link href="/blog">وبلاگ</Link>
-          <Link href="/contact">تماس</Link>
-          <Link href="/track">پیگیری</Link>
-          <Link href="/login">ورود</Link>
+        <nav className="flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-slate-400" aria-label="صفحه‌های عمومی">
+          {PUBLIC_LINKS.map(([href, label]) => (
+            <Link key={href} href={href} className="hover:text-white">{label}</Link>
+          ))}
         </nav>
       </header>
-      <main className="public-home-main">
-        <div className="public-home-kicker">
-          <span style={{ width: 8, height: 8, borderRadius: 999, background: "#34d399" }} />
-          پرتال میلان ویزا · شروع از همین صفحه
+
+      <main className="relative z-20 mx-auto w-full max-w-5xl space-y-8 px-6 py-10 text-center">
+        <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-4 py-2 text-xs font-bold text-indigo-300 shadow-lg backdrop-blur-md">
+          <span className="spain-ping h-2.5 w-2.5 rounded-full bg-amber-400" />
+          مسیر هوشمند اسپانیا با دوقلوی دیجیتال
         </div>
-        <h1>مسیر ویزا را از ارزیابی تا نتیجه در یک پرونده دنبال کنید</h1>
-        <p>درخواست را ثبت کنید، وارد حساب شوید و وضعیت واقعی مدارک، پرداخت و نوبت را در دوقلوی دیجیتال ببینید. صدور ویزا تضمین نمی‌شود.</p>
-        <div className="public-home-cta">
-          <Link href="/assessment" className="btn">ارزیابی رایگان شانس ویزا</Link>
-          <Link href="/apply" className="btn secondary public-home-secondary">ثبت درخواست</Link>
-          <Link href="/login" className="btn secondary public-home-secondary">ورود</Link>
+        <h1 className="text-4xl font-black leading-tight tracking-tight text-white sm:text-6xl lg:text-7xl">
+          مسیر هوشمند شما تا <span className="bg-gradient-to-r from-indigo-400 via-purple-400 to-amber-300 bg-clip-text text-transparent">اسپانیا</span>
+        </h1>
+        <p className="mx-auto max-w-2xl text-sm font-light leading-relaxed text-slate-300 sm:text-lg">
+          هدفتان را بگویید تا ارزیابی با مقصد اسپانیا شروع شود. دوقلوی دیجیتال بعد از ثبت درخواست، مدارک، پرداخت و نوبت را از داده واقعی پرونده نشان می‌دهد. صدور ویزا تضمین نمی‌شود.
+        </p>
+
+        <form onSubmit={submit} className="mx-auto flex max-w-xl flex-col items-center gap-3 rounded-3xl border border-slate-800 bg-slate-900/90 p-3 shadow-2xl backdrop-blur-2xl sm:flex-row">
+          <input
+            value={goal}
+            onChange={(event) => setGoal(event.target.value)}
+            placeholder="هدفت در اسپانیا چیه؟ (تحصیل، کار، اقامت، توریستی…)"
+            className="w-full bg-transparent px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none"
+          />
+          <button disabled={busy} className="w-full shrink-0 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 px-8 py-3.5 text-sm font-bold text-white shadow-xl shadow-indigo-600/30 hover:from-indigo-500 hover:to-violet-500 sm:w-auto">
+            {busy ? "در حال بررسی..." : "ارزیابی آنی با AI ⚡"}
+          </button>
+        </form>
+        {error ? <p className="text-sm text-amber-300">{error}</p> : null}
+        {suggestion ? (
+          <div className="mx-auto max-w-xl rounded-2xl border border-indigo-500/30 bg-slate-900/80 p-4 text-right">
+            <p className="text-xs font-bold text-indigo-300">پیشنهاد هوش مصنوعی</p>
+            <p className="mt-2 text-sm leading-7 text-slate-200">{suggestion}</p>
+            <Link href={assessmentHref()} className="mt-3 inline-flex rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white">ادامه ارزیابی اسپانیا</Link>
+          </div>
+        ) : null}
+
+        <div className="mx-auto grid max-w-3xl gap-4 pt-4 text-right sm:grid-cols-2 lg:grid-cols-3">
+          {(home?.cards ?? []).map((card) => (
+            <div key={card.route} className="flex items-center justify-between rounded-2xl border border-slate-800/80 bg-slate-900/60 p-4 backdrop-blur-md">
+              <div className="flex items-center gap-3">
+                <span className="text-xl">✈️</span>
+                <div>
+                  <div className="text-xs font-bold text-white">مسیر: {card.route}</div>
+                  <div className="text-[11px] text-slate-300">{card.visa}{card.sample || card.example ? " · نمونه" : ""}</div>
+                  <span className="text-[10px] text-emerald-400">{card.status}</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mx-auto grid max-w-2xl grid-cols-3 gap-6 border-t border-slate-800/80 pt-8 text-center">
+          {(home?.stats ?? []).map((stat) => (
+            <div key={stat.label}>
+              <div className="text-2xl font-black text-white sm:text-3xl">{stat.numeric ? toFaDigits(stat.value) : stat.value}</div>
+              <span className="text-[11px] text-slate-400">{stat.label}</span>
+            </div>
+          ))}
         </div>
       </main>
 
-      <section className="public-home-section">
-        <h2>خدمات</h2>
-        {services.length === 0 ? <p className="muted">خدمت فعالی در کاتالوگ ثبت نشده است. <Link href="/apply">ثبت درخواست</Link></p> : null}
-        <div className="public-home-grid">
-          {services.map((item) => (
-            <Link key={item.process_key} href="/apply" className="card public-home-card">
-              <strong>{item.name}</strong>
-              <div className="muted">{item.description || "از کاتالوگ خدمات"}{item.is_sample ? " · نمونه" : ""}</div>
+      <section className="relative z-20 mx-auto w-full max-w-5xl px-6 py-8">
+        <h2 className="text-2xl font-black text-white">مسیرهای ویزای اسپانیا</h2>
+        <p className="mt-2 text-sm leading-7 text-slate-400">این فهرست از کاتالوگ فعال خوانده می‌شود. ویزای طلایی اسپانیا ارائه نمی‌شود.</p>
+        {home && home.services.length === 0 ? <p className="mt-4 text-sm text-slate-400">مسیر اسپانیا هنوز در کاتالوگ ثبت نشده است. <Link href="/apply" className="text-indigo-300">ثبت درخواست</Link></p> : null}
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {(home?.services ?? []).map((item) => (
+            <Link key={item.process_key} href={`/apply?service=${encodeURIComponent(item.process_key)}`} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 text-right">
+              <strong className="text-white">{item.name}{item.is_sample ? " · نمونه" : ""}</strong>
+              <p className="mt-2 text-sm leading-7 text-slate-400">{item.description || "از کاتالوگ خدمات"}</p>
             </Link>
           ))}
         </div>
       </section>
 
-      <section className="public-home-section">
-        <h2>کشورها</h2>
-        {countries.length === 0 ? <p className="muted">راهنمای کشوری ثبت نشده است. <Link href="/countries">صفحه کشورها</Link></p> : null}
-        <div className="public-home-grid">
-          {countries.map((item) => (
-            <Link key={item.id} href="/countries" className="card public-home-card"><strong>{item.label}</strong></Link>
-          ))}
-        </div>
-      </section>
-
-      <section className="public-home-section">
-        <h2>هزینه‌ها</h2>
-        {prices.length === 0 ? <p className="muted">قیمتی ثبت نشده است. <Link href="/pricing">فهرست هزینه‌ها</Link></p> : null}
-        <div className="public-home-grid">
-          {prices.slice(0, 6).map((item) => (
-            <div key={item.id} className="card public-home-card">
-              <strong>{item.title}</strong>
-              <div>{formatEuro(item.amount_eur)}{item.is_sample ? " · نمونه" : ""}</div>
+      <section className="relative z-20 mx-auto w-full max-w-5xl px-6 py-8">
+        <h2 className="text-2xl font-black text-white">دوقلوی دیجیتال چطور کار می‌کند</h2>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {[
+            ["۱", "پروفایل", "هدف اسپانیا، نوع مسیر و اطلاعات اولیه در ارزیابی و ثبت درخواست ثبت می‌شود."],
+            ["۲", "شبیه‌سازی دوقلو", "دوقلو از مرحله پرونده، مدارک، چک‌لیست، پرداخت و نوبت واقعی ساخته می‌شود."],
+            ["۳", "برنامه قدم بعدی", "یک قدم بعدی مشخص می‌شود تا کار ناتمام پرونده معلوم باشد."],
+            ["۴", "پیگیری تا نوبت", "وضعیت تا نوبت سفارت یا مرکز BLS اسپانیا در همان پرونده دنبال می‌شود."],
+          ].map(([step, title, text]) => (
+            <div key={step} className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4 text-right">
+              <div className="text-xs font-bold text-amber-300">قدم {step}</div>
+              <strong className="mt-1 block text-white">{title}</strong>
+              <p className="mt-2 text-sm leading-7 text-slate-400">{text}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="public-home-section">
-        <h2>نظرات</h2>
-        {testimonials.length === 0 ? <p className="muted">نظر منتشرشده‌ای نیست. <Link href="/testimonials">صفحه نظرات</Link></p> : null}
-        <div className="public-home-grid">
-          {testimonials.slice(0, 3).map((item) => (
-            <div key={item.id} className="card public-home-card">
-              <strong>{item.display_name}</strong>
-              <p className="muted">{item.body}</p>
-            </div>
+      <footer className="relative z-20 mx-auto w-full max-w-7xl border-t border-slate-900 px-6 py-8 text-center text-xs text-slate-500">
+        <div className="mb-3 flex flex-wrap justify-center gap-x-4 gap-y-2">
+          {PUBLIC_LINKS.map(([href, label]) => (
+            <Link key={href} href={href} className="hover:text-slate-300">{label}</Link>
           ))}
+          <Link href="/login" className="hover:text-slate-300">ورود</Link>
         </div>
-      </section>
-
-      <section className="public-home-section">
-        <h2>پرسش‌ها</h2>
-        {faqs.length === 0 ? <p className="muted">پرسشی ثبت نشده است. <Link href="/faq">پایگاه پرسش</Link></p> : null}
-        {faqs.slice(0, 4).map((item) => (
-          <div key={item.id} className="card public-home-card" style={{ marginBottom: 12 }}>
-            <strong>{item.question}</strong>
-            <p className="muted">{item.answer}</p>
-          </div>
-        ))}
-      </section>
-
-      <section className="public-home-section">
-        <h2>وبلاگ</h2>
-        {posts.length === 0 ? <p className="muted">مطلب منتشرشده‌ای نیست. <Link href="/blog">وبلاگ</Link></p> : null}
-        <div className="public-home-grid">
-          {posts.slice(0, 3).map((item) => (
-            <Link key={item.slug} href={`/blog/${item.slug}`} className="card public-home-card"><strong>{item.title}</strong></Link>
-          ))}
-        </div>
-      </section>
-
-      <footer className="public-home-footer">
-        <div className="public-home-nav">
-          <Link href="/apply">ثبت درخواست</Link>
-          <Link href="/assessment">ارزیابی</Link>
-          <Link href="/track">پیگیری</Link>
-          <Link href="/contact">تماس</Link>
-          <Link href="/faq">پرسش‌ها</Link>
-          <Link href="/blog">وبلاگ</Link>
-          <Link href="/login">ورود</Link>
-          <Link href="/register">ثبت‌نام متقاضی</Link>
-        </div>
-        <p>میلان ویزا · اطلاعات پیگیری عمومی محدود است · صدور ویزا تضمین نمی‌شود</p>
+        <p>میلان ویزا · مسیر اسپانیا · صدور ویزا تضمین نمی‌شود</p>
       </footer>
     </div>
   );
